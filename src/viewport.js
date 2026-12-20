@@ -44,7 +44,8 @@ export function viewport(canvas, stage, onError) {
   renderer.shadowMap.enabled = true
   renderer.shadowMap.autoUpdate = false
   renderer.shadowMap.needsUpdate = true
-  const scene = createScene()
+  const scenes = [createScene()]
+  let scene = scenes[0]
   const helpers = group(scene)
   const updateRig = makeRig(helpers)
   const path = new T.Line(new T.BufferGeometry(), new T.LineDashedMaterial({
@@ -60,6 +61,7 @@ export function viewport(canvas, stage, onError) {
   const shot = new T.PerspectiveCamera(35,16/9,0.05,80)
   shot.layers.enable(1)
   const observer = new T.PerspectiveCamera(48,1,0.08,110)
+  observer.layers.enable(2)
   const orbit = new OrbitControls(observer,canvas)
   orbit.minDistance = 1.4
   orbit.maxDistance = 22
@@ -92,6 +94,11 @@ export function viewport(canvas, stage, onError) {
     const px = Math.round(width*scale), py = Math.round(height*scale)
     if (canvas.width !== px || canvas.height !== py) renderer.setSize(px,py,false)
     fitObserver(observer,w/h)
+    for (const side of [-1,1]) {
+      const layer = side===-1 ? 3 : 4
+      if (observer.position.x*side>7) observer.layers.disable(layer)
+      else observer.layers.enable(layer)
+    }
     if (insetDirty) {
       const distance = composeShot(shot,settings,frameIndex)
       if (director) {
@@ -129,10 +136,16 @@ export function viewport(canvas, stage, onError) {
   function configure(showDirector,next,index) {
     director = showDirector
     orbit.enabled = director
+    const nextScene = scenes[Number(next.street)] ??= createScene(true)
+    if (nextScene !== scene) {
+      scene = nextScene
+      scene.add(helpers)
+      renderer.shadowMap.needsUpdate = true
+    }
     settings = next
-    canvas.setAttribute('aria-label',director ? 'Orbit around the Handoff set' : 'Handoff camera preview')
+    canvas.setAttribute('aria-label',director ? 'Orbit around the set' : 'Shot preview')
     inset.hidden = !director
-    path.visible = settings.subject !== 'wide'
+    path.visible = settings.moving
     if (director && path.visible) {
       composeShot(shot,settings,0)
       const start = shot.position.clone()
@@ -178,7 +191,22 @@ export function viewport(canvas, stage, onError) {
     onError('')
     seek(frameIndex)
   })
-  return {configure,seek,reset,capture,toggleGrid() {
+  function thumbnails(cards) {
+    const camera = shot.clone()
+    helpers.visible = false
+    renderer.setSize(320,180,false)
+    try {
+      for (const [target,config] of cards) {
+        composeShot(camera,config,config.kind==='push' ? config.frames-1 : 0)
+        renderer.render(scene,camera)
+        target.getContext('2d').drawImage(canvas,0,0)
+      }
+    } finally {
+      insetDirty = true
+      draw()
+    }
+  }
+  return {configure,seek,reset,capture,thumbnails,toggleGrid() {
     grid.visible = !grid.visible
     invalidate()
     return grid.visible

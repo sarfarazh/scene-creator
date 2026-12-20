@@ -67,7 +67,7 @@ function garage(scene) {
   ceiling.children.forEach(object => object.layers.set(1))
 }
 
-function softShadows(scene) {
+function softShadows(scene,street) {
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = 128
   const ctx = canvas.getContext('2d')
@@ -87,21 +87,48 @@ function softShadows(scene) {
     scene.add(mesh)
     return mesh
   }
-  patch(-0.56,-2.4,3.36,6.65).rotateZ(0.25)
+  if (!street) patch(-0.56,-2.4,3.36,6.65).rotateZ(0.25)
   patch(-1.29,0.53,1.1,0.84)
   patch(1.32,-0.17,1.08,0.81)
 }
 
-export function createScene() {
+function streetSet(scene) {
+  const block = group(scene)
+  scene.background = new T.Color(0xb2d8ed)
+  scene.fog = new T.FogExp2(0xb2d8ed,0.026)
+  box(block,0x474f59,44,0.1,70,0,-0.05,0)
+  for (const side of [-1,1]) {
+    box(block,0xbcb7aa,4,0.22,70,side*6,0,0)
+    box(block,0xe9be66,0.06,0.006,70,side*3.75,0,0)
+    const facade = group(scene)
+    for (let i=-5;i<=5;i++) {
+      const z = i*6
+      const tint = [0xba785b,0xe0be91,0x8fa6a3,0x9b6960][(i+5)%4]
+      box(facade,tint,5,12,5.95,side*10.5,6,z)
+      box(facade,0x294557,0.12,2.5,5,side*8,1.4,z)
+      box(facade,i%2 ? 0xe4ae4a : 0x206660,1.2,0.17,5.6,side*7.5,2.84,z)
+      for(let y=4;y<12;y+=3) for(const dz of [-1.45,1.45]){
+        box(facade,0x354e61,0.1,1.7,1.32,side*8,y,z+dz)
+        box(facade,0xeae0ca,0.4,0.11,1.6,side*8,y-0.86,z+dz)
+      }
+    }
+    bake(facade,false)
+    facade.children.forEach(mesh=>mesh.layers.set(side===-1 ? 3 : 4))
+  }
+  for(let i=-4;i<=4;i++) box(block,0xdcd8cd,0.46,0.006,2.7,i*0.86,0,-2.6)
+  for(let z=-31;z<34;z+=4) if(Math.abs(z)>4) box(block,0xeceadd,0.09,0.006,2,0,0,z)
+  bake(block,false)
+}
+
+export function createScene(street=false) {
   const scene = new T.Scene()
   scene.background = new T.Color(0x202936)
   scene.fog = new T.FogExp2(0x263748, 0.047)
-  garage(scene)
-  sedan(scene)
-  briefcase(scene)
+  if (street) streetSet(scene)
+  else { garage(scene); sedan(scene); briefcase(scene) }
   actor(scene, -1.29, 0.53, 1.59)
   actor(scene, 1.32, -0.17, -1.17, true)
-  softShadows(scene)
+  softShadows(scene,street)
 
   const key = new T.DirectionalLight(0xffeddd, 2.1)
   key.position.set(-2.8, 5, 3.5)

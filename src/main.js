@@ -1,37 +1,112 @@
 import { viewport } from './viewport.js'
-import { FPS, frameAtTime, frameSettings, retime } from './shot.js'
+import { library, available, canMove, FPS, frameAtTime, frameSettings, retime } from './shot.js'
 import { createExporter } from './export.js'
 
 const $ = selector => document.querySelector(selector)
-const motion = $('#motion'), subject = $('#subject'), duration = $('#duration')
+const subject = $('#subject'), duration = $('#duration')
 const timeline = $('#timeline'), play = $('#play')
 let director = false
 let portrait = matchMedia('(max-width: 600px) and (orientation: portrait)').matches
 let view, settings, animation
 let frame = 0
-let lastSubject = subject.value
+let kind = 'push', person = 'orange'
+const scene = $('#scene'), lens = $('#lens'), move = $('#move')
+const names = {orange:'Orange jacket',teal:'Teal jacket',case:'Briefcase',wide:'Both people'}
+const other = id => id==='orange' ? 'teal' : 'orange'
+const street = () => scene.selectedIndex===1
 
-// Include the camera term in the native picker and keep the short name for the closed control.
-for (const option of motion.options) {
-  option.label = option.text + ' (' + option.dataset.term + ')'
+function roles(id) {
+  if (id==='detail') return ['case']
+  if (id==='wide' || id==='above') return ['wide']
+  return id==='push' && !street() ? ['orange','teal','case'] : ['orange','teal']
 }
-const subjectNames = {
-  orange: 'the person in orange',
-  teal: 'the person in teal',
-  case: 'the briefcase',
+
+function setup(id) {
+  kind = id
+  const [title,term,lenses] = library[id]
+  $('#shotName').textContent = title
+  $('#shotTerm').textContent = term
+  $('#role').textContent = id==='shoulder' ? 'Whose shoulder?' : 'Subject'
+  const ids = roles(id)
+  subject.replaceChildren(...ids.map(key=>new Option(names[key],key)))
+  if (ids.includes(person)) subject.value = person
+  subject.disabled = ids.length===1
+  lens.replaceChildren(new Option('Auto · '+lenses[0]+' mm',lenses[0]),
+    ...lenses.map(mm=>new Option(mm+' mm',mm)))
+  move.selectedIndex = Number(id==='push')
+  move.disabled = !canMove(id) || id==='push'
+}
+
+function config(id,role,portrait,mm,moving) {
+  const target = id==='shoulder' ? other(role) : role
+  return {...frameSettings(portrait,target,parseInt(duration.value,10)),kind:id,street:street(),mm,moving}
 }
 
 function describeShot() {
-  const shot = motion.selectedOptions[0]
-  $('#shotName').textContent = shot.text
-  $('#shotTerm').textContent = shot.dataset.term
-  const { subject, seconds } = settings
-  const hint = subject === 'wide'
-    ? `Play runs the timer for ${seconds} ${seconds === 1 ? 'second' : 'seconds'}. The picture stays still.`
-    : `Play moves the camera toward ${subjectNames[subject]}. Both people stay still.`
-  const playHint = $('#playHint')
-  if (playHint.textContent !== hint) playHint.textContent = hint
+  const {subject:key,moving} = settings
+  const who = key==='case' ? 'the briefcase' : 'the person in '+key
+  let hint = moving ? 'Play moves the camera toward '+(key==='wide' ? 'both people' : who)+'. Both people stay still.'
+    : 'Play runs the timer while the picture stays still.'
+  if (kind==='shoulder') hint = 'Over the '+subject.value+' jacket toward the person in '+key+'. '+(moving ? 'Play moves closer.' : 'Play holds this view.')
+  if (director) hint = 'Drag to explore without changing your shot. The small preview shows your export. '+hint
+  if ($('#playHint').textContent!==hint) $('#playHint').textContent = hint
 }
+
+function restart() {
+  pause()
+  frame = 0
+  configure()
+}
+
+function showLibrary() {
+  pause()
+  $('#location').textContent = scene.value+' · 36 mm sensor long edge'
+  const cards = $('#cards')
+  cards.replaceChildren()
+  const previews = []
+  for (const [id,[title,term,lenses,cue]] of Object.entries(library)) {
+    const card = document.createElement('button')
+    card.disabled = !available(id,street())
+    card.setAttribute('aria-pressed',id===kind)
+    const reason = id==='car' ? 'No car here. Switch to Handoff.' : 'No briefcase here. Switch to Handoff.'
+    card.innerHTML = '<canvas width="320" height="180"></canvas><b>'+title+'</b><span>'+term+'</span><em>'+(card.disabled ? reason : cue)+'</em>'
+    const role = roles(id).includes(person) ? person : roles(id)[0]
+    if (!card.disabled) previews.push([card.firstChild,config(id,role,false,lenses[0],id==='push')])
+    else card.firstChild.remove()
+    card.onclick = () => {
+      $('#library').close()
+      if (kind!==id) setup(id)
+      director = false
+      restart()
+    }
+    cards.append(card)
+  }
+  view.thumbnails(previews)
+  $('#library').showModal()
+  $('#library').scrollTop = 0
+}
+
+setup(kind)
+$('#picker').onclick = showLibrary
+scene.onchange = () => {
+  pause()
+  if (!available(kind,street()) || (street() && subject.value==='case')) {
+    scene.selectedIndex = 0
+    $('#playHint').textContent = 'Street encounter has no car or briefcase. Choose a different shot or person first.'
+    return
+  }
+  if (kind==='push') {
+    const current = subject.value
+    subject.replaceChildren(...roles(kind).map(key=>new Option(names[key],key)))
+    subject.value = current
+  }
+  restart()
+}
+subject.onchange = () => {
+  if (subject.value!=='case') person = subject.value
+  restart()
+}
+move.onchange = lens.onchange = restart
 
 function displayError(message) {
   pause()
@@ -72,6 +147,7 @@ function togglePlayback() {
   if (frame === settings.frames-1) seek(0)
   const startFrame = frame
   const start = performance.now()
+  describeShot()
   setPlaying(true)
   function tick(now) {
     const elapsed = Math.max(0,now-start)
@@ -84,10 +160,7 @@ function togglePlayback() {
 }
 
 function configure() {
-  const wide = motion.value === 'wide'
-  subject.disabled = wide
-  subject.value = wide ? 'wide' : lastSubject
-  settings = frameSettings(portrait,subject.value,parseInt(duration.value,10))
+  settings = config(kind,subject.value,portrait,Number(lens.value),move.selectedIndex===1)
   describeShot()
   timeline.max = settings.frames-1
   view.configure(director,settings,frame)
@@ -97,7 +170,8 @@ function configure() {
   }
   $('.size').textContent = settings.width+' × '+settings.height
   $('.size').hidden = director
-  $('#viewName').textContent = director ? 'Director' : 'Handoff'
+  subject.disabled = subject.options.length===1
+  move.disabled = !canMove(kind) || kind==='push'
   $('#tools').hidden = !director
 }
 
@@ -122,12 +196,6 @@ $('#zoom').onclick = () => {
   $('#zoom').setAttribute('aria-label',$('#zoom').title)
 }
 
-motion.onchange = subject.onchange = event => {
-  pause()
-  if (event.target === subject) lastSubject = subject.value
-  frame = 0
-  configure()
-}
 duration.onchange = () => {
   pause()
   frame = retime(frame,settings.frames,parseInt(duration.value,10)*FPS)
@@ -150,6 +218,6 @@ document.addEventListener('keydown', event => {
 $('#info').onclick = () => { pause(); $('#guide').showModal() }
 $('#export').onclick = () => {
   pause()
-  openExport(settings,frame,motion.selectedOptions[0].label+' · '+subject.selectedOptions[0].text)
+  openExport(settings,frame,library[kind][0]+' · '+names[settings.subject]+' · '+settings.mm+' mm')
 }
 for (const button of document.querySelectorAll('.close')) button.onclick = () => button.closest('dialog').close()

@@ -11,9 +11,10 @@ export function sedan(parent) {
   box(car, dark, 1.77, 0.34, 4.5, 0, 0.365, 0, 0.09)
   box(car, paint, 1.87, 0.545, 4.62, 0, 0.615, 0, 0.105)
   box(car, paint, 1.76, 0.14, 1.4, 0, 0.833, 1.54, 0.063)
-  box(car, glass, 1.61, 0.46, 1.68, 0, 1.076, -0.371, 0.075)
+  const windows = group(car)
+  box(windows, glass, 1.61, 0.46, 1.68, 0, 1.076, -0.371, 0.075)
   box(car, paint, 1.59, 0.119, 1.74, 0, 1.338, -0.378, 0.059)
-  box(car, glass, 1.562, 0.048, 0.856, 0, 1.1, 0.768, 0.023).rotation.x = 0.614
+  box(windows, glass, 1.562, 0.048, 0.856, 0, 1.1, 0.768, 0.023).rotation.x = 0.614
   box(car, glass, 1.56, 0.048, 0.75, 0, 1.104, -1.45).rotation.x = -0.72
   for (const s of [-1, 1]) {
     tube(car, paint, [0.795*s,0.86,1.127], [0.749*s,1.328,0.426], 0.048)
@@ -45,7 +46,12 @@ export function sedan(parent) {
   oval(car, chrome, 0.049, 0.044, 0.02, 0, 0.663, 2.347)
   box(car, dark, 0.887, 0.101, 0.036, 0, 0.415, 2.295)
   box(car, chrome, 0.44, 0.117, 0.04, 0, 0.463, 2.322, 0.011)
+  car.remove(windows)
+  box(car,dark,1.53,0.098,0.38,0,0.92,0.83,0.03)
+  box(car,chrome,1.42,0.015,0.028,0,0.971,0.7)
   bake(car)
+  car.add(bake(windows))
+  windows.children.forEach(mesh=>mesh.layers.set(2))
 }
 
 export function briefcase(parent) {
