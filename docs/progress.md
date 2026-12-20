@@ -14,6 +14,7 @@
 
 | Date | Contributor | Release | Change and verification |
 |---|---|---|---|
+| 2026-12-21 | Codex | Stage 2 · Open feedback | A first-time tester reported no movement after Play. The live default push-in moved from frame 1 to 120 in desktop Chrome at 360 × 780. Confirm the selected shot, whether the counter and picture changed, and what motion the tester expected. Device and browser unknown. |
 | 2026-12-21 | Codex | [Stage 2 · v1.1.0](https://github.com/sarfarazh/scene-creator/commit/1846e68) | Added push-in toward either actor or the case, 1–10 s timing, playback, scrubbing, stepping and PNG/MP4 exports. Ten tests passed. Checked cancellation, both 120-frame clips against endpoint PNGs, and landscape frame 62. Verified live MP4 rendering and phone-sized layouts in desktop Chrome. |
 | 2026-12-21 | Codex | [Stage 1 · v1.0.0](https://github.com/sarfarazh/scene-creator/commit/8e61dbf) | Shipped Handoff, Camera and Director views, two aspect ratios, still export and an encoding check. Creator approved. |
 
