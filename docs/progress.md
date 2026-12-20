@@ -4,9 +4,11 @@
 
 ## Current status
 
-**Stage 4 of 7 · v1.5.0 · [Live](https://scene-creator.netlify.app/).** Twelve techniques are available across three scenes. Walk down a street opens with a six-second follow. Use Add to shot to combine a second-half rise with rear or side tracking. Stage 1 is approved. Stages 2–4 await physical phone review. Stage 5 covers focus.
+**Stage 5 of 7 · v1.6.0 · [Live](https://scene-creator.netlify.app/).** All 13 techniques are available. Shift attention (Rack focus) works alone or with compatible shots. Focus can reframe a shot to include both targets while preserving the lens. Stage 1 is approved. Stages 2–5 await physical phone review. Stage 6 covers cuts.
 
-**Next check** — On a phone, try Walk behind with Rise up. Scrub across 3 seconds, replay and export. Switch to Move alongside at the same frame and check the stride and camera path in Explore scene.
+**Next check** — On a phone, choose Handoff, Look past someone, Orange jacket and Move closer. Apply Focus from Briefcase to Teal jacket. Compare the five-second clip and endpoint PNGs. After playback, record the phone, browser and GPU blur timing shown under Help if supported. Phone GPU performance remains unmeasured.
+
+**Earlier walking check** — On a phone, try Walk behind with Rise up. Scrub across 3 seconds, replay and export. Switch to Move alongside at the same frame and check the stride and camera path in Explore scene.
 
 **Hosting fault, not seen on recheck** — On 21 Dec, 01:18–01:20 IST, the live site returned intermittent HTTP 500 (“Error - Request ID: …”): 12 of 100 requests, then 3 of 30. Netlify’s status page showed no incident and the cause is unknown. Two later samples of 100 requests (01:22 and 01:23) all succeeded. If it returns, send Netlify support the request ID.
 
@@ -24,6 +26,7 @@
 
 | Date | Contributor | Release | Change and verification |
 |---|---|---|---|
+| 2026-12-21 | Codex | [Stage 5 · v1.6.0](https://github.com/sarfarazh/scene-creator/commit/b96b04e) | Added depth blur, reversible middle-third focus and an Explore distance readout. 35 tests passed. Opened all 13 techniques, checked duplicate rejection, compared portrait PNGs and replayed the local MP4. Verified live five-second 50 mm shoulder push-in and landscape MP4 in desktop Chrome. Blur draw averaged 0.33 ms across five desktop GPU samples. |
 | 2026-12-21 | Codex | [Stage 4 · v1.5.0](https://github.com/sarfarazh/scene-creator/commit/881c21d) | Added a repeatable walk, follow, profile tracking, crane up and combined paths. 25 tests passed, including planted feet and fixed-lens replay. Checked conflict handling and switched views at frame 102. Rendered six-second landscape profile MP4 locally and portrait follow MP4 on Netlify in desktop Chrome at 360 × 780, both with a rise. |
 | 2026-12-21 | Claude | [Stage 3 · v1.4.0](https://github.com/sarfarazh/scene-creator/commit/099cbc6) | Added Undo and the keyboard guide. 22 tests passed. In desktop Chrome: undid a placed camera, a drag, key walking, aspect, duration, lens and shot back to the start. Checked 360 and 320 px headers. Creator approved the deploy. Live: undid a placed camera and a key walk, no console errors, 100 of 100 requests succeeded. |
 | 2026-12-21 | Claude | [Stage 3 · v1.3.0](https://github.com/sarfarazh/scene-creator/commit/403242d) | Added camera placement from Explore scene. 20 tests passed, including frame lines matching the shot. In desktop Chrome: walked, placed, changed lens, exported PNG and MP4, checked 360 × 640 and 740 × 360 layouts. Creator approved the deploy. Live: walked, placed the camera, rendered a 1 s MP4, no console errors, 100 of 100 requests succeeded. |
