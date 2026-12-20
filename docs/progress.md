@@ -4,7 +4,7 @@
 
 ## Current status
 
-**Stage 2 of 7 · v1.1.0 · Release candidate.** Stage 1 is approved. Stage 2 needs a live phone review. Stage 3 covers the visual shot library and lens comparisons.
+**Stage 2 of 7 · v1.1.0 · [Live on Netlify](https://app.netlify.com/projects/scene-creator/deploys/6b28237174376b9b99541c71).** Stage 1 is approved. Stage 2 is awaiting creator review on a physical phone. Stage 3 covers the visual shot library and lens comparisons.
 
 **Next check** — On a phone, play a five-second push-in, scrub to the middle and export the current PNG, both endpoints and the MP4. Reopen the clip and compare the endpoints. Cancel a second render and check that the paused frame is preserved. Record the device, browser and result here.
 
@@ -14,7 +14,7 @@
 
 | Date | Contributor | Release | Change and verification |
 |---|---|---|---|
-| 2026-12-21 | Codex | Stage 2 · v1.1.0 | Added a fixed-lens push-in toward either actor or the case, 1–10 s timing, playback, scrubbing, stepping and local PNG/MP4 exports. Ten automated tests passed. Desktop Chrome verified cancellation and a 120-frame portrait clip against both PNGs. |
+| 2026-12-21 | Codex | [Stage 2 · v1.1.0](https://github.com/sarfarazh/scene-creator/commit/1846e68) | Added push-in toward either actor or the case, 1–10 s timing, playback, scrubbing, stepping and PNG/MP4 exports. Ten tests passed. Checked cancellation, both 120-frame clips against endpoint PNGs, and landscape frame 62. Verified live MP4 rendering and phone-sized layouts in desktop Chrome. |
 | 2026-12-21 | Codex | [Stage 1 · v1.0.0](https://github.com/sarfarazh/scene-creator/commit/8e61dbf) | Shipped Handoff, Camera and Director views, two aspect ratios, still export and an encoding check. Creator approved. |
 
 ## Contributor handoff
