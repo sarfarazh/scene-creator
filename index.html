@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Scene Creator</title>
+    <link rel="stylesheet" href="/src/style.css">
+  </head>
+  <body>
+    <canvas aria-label="Interactive 3D viewport"></canvas>
+    <header>
+      <svg class="logo" viewBox="0 0 24 24" aria-hidden="true">
+        <path fill="#d7ccff" d="M12 1 23 7 12 13 1 7Z"/>
+        <path fill="#a68aff" d="M1 9 11 14.5V24L1 18.5Z"/>
+        <path fill="#7758d8" d="M23 9 13 14.5V24L23 18.5Z"/>
+      </svg>
+      Scene Creator
+      <span>Perspective</span>
+    </header>
+    <nav aria-label="Viewport controls">
+      <button id="grid" title="Toggle grid" aria-label="Toggle grid" aria-pressed="true">
+        <svg viewBox="0 0 24 24"><path d="M9 3 4 21M20 3l-5 18M4 8h18M2 16h18"/></svg>
+      </button>
+      <button id="reset" title="Reset view" aria-label="Reset view">
+        <svg viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></svg>
+      </button>
+    </nav>
+    <footer>
+      <span><i class="left"></i>Orbit</span>
+      <span><i class="right"></i>Pan</span>
+      <span><i class="wheel"></i>Zoom</span>
+    </footer>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
