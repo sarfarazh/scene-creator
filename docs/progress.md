@@ -4,7 +4,9 @@
 
 ## Current status
 
-**Stage 3 of 7 · v1.4.0 · [Live](https://scene-creator.netlify.app/).** Nine framings (eight new or expanded plus Move closer), the Street encounter scene and lens comparison are live. Stage 1 is approved. Stages 2 and 3 are awaiting creator review on a physical phone. Stage 4 covers tracking and continuous moves and has not started.
+**Stage 4 of 7 · v1.5.0 · [Live](https://scene-creator.netlify.app/).** Twelve techniques are available across three scenes. Walk down a street opens with a six-second follow. Use Add to shot to combine a second-half rise with rear or side tracking. Stage 1 is approved. Stages 2–4 await physical phone review. Stage 5 covers focus.
+
+**Next check** — On a phone, try Walk behind with Rise up. Scrub across 3 seconds, replay and export. Switch to Move alongside at the same frame and check the stride and camera path in Explore scene.
 
 **Hosting fault, not seen on recheck** — On 21 Dec, 01:18–01:20 IST, the live site returned intermittent HTTP 500 (“Error - Request ID: …”): 12 of 100 requests, then 3 of 30. Netlify’s status page showed no incident and the cause is unknown. Two later samples of 100 requests (01:22 and 01:23) all succeeded. If it returns, send Netlify support the request ID.
 
@@ -12,7 +14,7 @@
 
 **New in v1.3.0** — **Put camera here** in Explore scene, at the creator’s request (21 Dec). This replaces the earlier advice against free camera placement. Frame lines show the current lens; the placed angle becomes **Your angle** and can push in. Added **Start from my shot** and W A S D / Q E walking on desktop. Not yet tried by touch on a physical phone, where the Explore view is small. A placed camera can sit inside the car or a person; the preview shows it.
 
-**Next check** — Give the first-time tester the live app and ask for the angle they described (from behind one person’s shoulder). Do not explain how. Note whether they find **Look past someone**, whether **Whose shoulder?** makes sense and whether they expect dragging in **Explore scene** to change the export. Then ask them to show the case, compare 35 and 85 mm on **Isolate someone**, and say what **Inside the car** shows. Record device, browser and first point of friction.
+**Earlier tester follow-up** — Give the first-time tester the live app and ask for the angle they described (from behind one person’s shoulder). Do not explain how. Note whether they find **Look past someone**, whether **Whose shoulder?** makes sense and whether they expect dragging in **Explore scene** to change the export. Then ask them to show the case, compare 35 and 85 mm on **Isolate someone**, and say what **Inside the car** shows. Record device, browser and first point of friction.
 
 **Limits** — One shot at a time and no project persistence. MP4 requires local H.264 encoding. No physical phone has been tested for v1.2.0 or later.
 
@@ -22,6 +24,7 @@
 
 | Date | Contributor | Release | Change and verification |
 |---|---|---|---|
+| 2026-12-21 | Codex | [Stage 4 · v1.5.0](https://github.com/sarfarazh/scene-creator/commit/881c21d) | Added a repeatable walk, follow, profile tracking, crane up and combined paths. 25 tests passed, including planted feet and fixed-lens replay. Checked conflict handling and switched views at frame 102. Rendered six-second landscape profile MP4 locally and portrait follow MP4 on Netlify in desktop Chrome at 360 × 780, both with a rise. |
 | 2026-12-21 | Claude | [Stage 3 · v1.4.0](https://github.com/sarfarazh/scene-creator/commit/099cbc6) | Added Undo and the keyboard guide. 22 tests passed. In desktop Chrome: undid a placed camera, a drag, key walking, aspect, duration, lens and shot back to the start. Checked 360 and 320 px headers. Creator approved the deploy. Live: undid a placed camera and a key walk, no console errors, 100 of 100 requests succeeded. |
 | 2026-12-21 | Claude | [Stage 3 · v1.3.0](https://github.com/sarfarazh/scene-creator/commit/403242d) | Added camera placement from Explore scene. 20 tests passed, including frame lines matching the shot. In desktop Chrome: walked, placed, changed lens, exported PNG and MP4, checked 360 × 640 and 740 × 360 layouts. Creator approved the deploy. Live: walked, placed the camera, rendered a 1 s MP4, no console errors, 100 of 100 requests succeeded. |
 | 2026-12-21 | Claude | [Stage 3 · v1.2.2](https://github.com/sarfarazh/scene-creator/commit/1894d0c) | A failed load of the MP4 module now says so, notes that PNG still works and that reloading resets the shot. Before, it blamed H.264 support. Forced the failure locally and confirmed PNG export; 17 tests passed. Live: published, 1 s MP4 rendered in desktop Chrome, 100 of 100 requests succeeded. |
