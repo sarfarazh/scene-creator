@@ -1,6 +1,6 @@
 # Scene Creator · MVP specification
 
-[Project brief](./project-brief.md) · **Design target** · No implementation is implied by this document.
+[Project brief](./project-brief.md) · [Stage plan and live tests](./development-plan.md) · **Design target** · No implementation is implied by this document.
 
 The repository starts with a Three.js inspection viewport, orbit controls, grid and demo cube. The MVP adds a shared set, a separate shot camera, 13 visual techniques, a shot sequence and clean still and video exports.
 
@@ -12,7 +12,7 @@ The repository starts with a Three.js inspection viewport, orbit controls, grid 
 
 | Decision | Starting point |
 |---|---|
-| Target | Desktop Chrome with WebGL 2, keyboard and pointer. Check encoding capability at runtime. |
+| Target | Mobile browsers first, with Android Chrome and iPhone Safari as the initial test pair. Support the full core workflow on desktop with keyboard and pointer. Check WebGL 2 and encoding capability at runtime. |
 | Working units | One Three.js unit per meter, Y up. Asset dimensions are authored once. |
 | Presentation | Neutral shaded stand-ins, distinct muted colors for people, visible ground contact and readable depth cues |
 | Canvas | Landscape 16:9 at 1280 × 720 or portrait 9:16 at 720 × 1280. Choose once per sequence. |
@@ -29,6 +29,8 @@ The repository starts with a Three.js inspection viewport, orbit controls, grid 
 5. Play, pause, scrub or step by one frame. Export the current frame, a shot's endpoints, the selected shot or the full sequence.
 
 ### Workspace
+
+On a phone, start with the camera preview and show one large view at a time. A labeled switch opens the director view. Put choices in a collapsible bottom sheet and keep playback reachable. Screen rotation changes the layout only. The chosen output ratio stays fixed. On a wide desktop, use the extra space for simultaneous views when practical. Both layouts use the same scene and frame state.
 
 | Surface | Behavior |
 |---|---|
@@ -146,6 +148,8 @@ Check WebGL and the chosen video codec/configuration before attempting export. U
 | A8 | Export the handoff as stills, final shot and sequence in both orientations | The final shot has 120 frames and the sequence has 240. Endpoint PNGs correspond to scene frames 120 and 239. Decoded video matches their composition within compression differences. No editor elements appear. |
 | A9 | Cancel a render, simulate an unsupported encoder and try still export | Work survives, errors are visible, valid PNGs download and no invalid movie is offered. |
 | A10 | Load the app, finish loading bundled assets, then disconnect the network | Staging, preview, stills and supported video export work locally. No AI calls, remote rendering or reference uploads occur. |
+| A11 | Complete the handoff using touch in portrait, rotate and return, then repeat on desktop | Controls remain reachable without hover, precision dragging or page zoom. Rotation preserves the shot, frame and output ratio. Desktop exposes the same creative choices. |
+| A12 | Save a PNG and a supported MP4 on an actual phone, then open both outside the editor | Files are accessible, correctly oriented and playable where applicable. Dismissing the save dialog leaves the scene editable. Record device and browser with the result. |
 
 ## 9. Deferred work
 

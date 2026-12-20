@@ -1,71 +1,123 @@
-import * as THREE from 'three'
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { ViewHelper } from 'three/addons/helpers/ViewHelper.js'
-import { createScene } from './scene.js'
+import { viewport } from './viewport.js'
 
-const canvas = document.querySelector('canvas')
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
-renderer.shadowMap.enabled = true
-renderer.autoClear = false
+const $ = selector => document.querySelector(selector)
+const guide = $('#guide'), output = $('#output')
+const status = $('#status'), save = $('#save'), share = $('#share')
+const video = $('video'), image = $('img')
+let director = false
+// Only the initial suggestion follows the screen. Rotation never edits the shot.
+let portrait = matchMedia('(max-width: 600px) and (orientation: portrait)').matches
+let view, file, url, job
 
-const { scene, grid } = createScene()
-const camera = new THREE.PerspectiveCamera(42, 1, 0.05, 200)
-camera.position.set(6, 5.5, 8)
-const controls = new OrbitControls(camera, canvas)
-controls.target.set(0, 1, 0)
-controls.minDistance = 2
-controls.maxDistance = 45
-controls.update()
-controls.saveState()
-
-const axes = new ViewHelper(camera, canvas)
-axes.center = controls.target
-axes.setLabels('X', 'Y', 'Z')
-
-let frame
-let previousTime
-function requestRender() {
-  frame ??= requestAnimationFrame(render)
+function displayError(message) {
+  $('#failure').textContent = message
+  $('#failure').hidden = !message
+  for (const control of document.querySelectorAll('header button:not(#info), footer button, main button, #check')) {
+    control.disabled = Boolean(message)
+  }
 }
 
-function render(time) {
-  frame = undefined
-  if (axes.animating) {
-    axes.update((time - previousTime) / 1000)
-    previousTime = time
-    if (axes.animating) requestRender()
-    else controls.update()
+function selectView() {
+  const {width,height} = view.configure(director,portrait)
+  for (const [id,active] of Object.entries({director,camera:!director,wide:!portrait,tall:portrait})) {
+    $('#'+id).setAttribute('aria-pressed',String(active))
   }
-  renderer.clear()
-  renderer.render(scene, camera)
-  axes.render(renderer)
+  $('.size').textContent = width+' × '+height
+  $('.size').hidden = director
+  $('#viewName').textContent = director ? 'Director' : 'Camera 01'
+  $('#tools').hidden = $('#gestures').hidden = !director
 }
 
-controls.addEventListener('change', requestRender)
-controls.addEventListener('start', () => { axes.animating = false })
-canvas.addEventListener('click', event => {
-  if (axes.handleClick(event)) {
-    previousTime = performance.now()
-    requestRender()
+try {
+  view = viewport($('canvas'),$('#stage'),displayError)
+  selectView()
+} catch(error) {
+  console.error(error)
+  displayError('Unable to start the 3D view. Try a browser with WebGL 2 and hardware acceleration enabled.')
+}
+
+$('#camera').onclick = () => { director = false; selectView() }
+$('#director').onclick = () => { director = true; selectView() }
+$('#wide').onclick = () => { portrait = false; selectView() }
+$('#tall').onclick = () => { portrait = true; selectView() }
+$('#home').onclick = () => view.reset()
+$('#toggleGrid').onclick = event => event.currentTarget.setAttribute('aria-pressed',view.toggleGrid())
+$('#zoom').onclick = () => {
+  const expanded = document.body.classList.toggle('expanded')
+  $('#zoom use').setAttribute('href',expanded ? '#contract' : '#expand')
+  $('#zoom').title = expanded ? 'Exit expanded view' : 'Expand view'
+  $('#zoom').setAttribute('aria-label',$('#zoom').title)
+}
+document.addEventListener('keydown',event => {
+  if (event.key==='Escape' && !document.querySelector('dialog[open]') &&
+      document.body.classList.contains('expanded')) $('#zoom').click()
+})
+$('#info').onclick = () => guide.showModal()
+for (const button of document.querySelectorAll('.close')) button.onclick = () => button.closest('dialog').close()
+
+function png(canvas, draw) {
+  draw()
+  return new Promise((resolve,reject)=>canvas.toBlob(
+    blob=>blob ? resolve(blob) : reject(new Error('PNG encoding failed')), 'image/png'))
+}
+
+async function exportMedia(test) {
+  if(job) return
+  guide.close()
+  job = new AbortController()
+  const {signal} = job
+  $('#outputTitle').textContent = test ? 'Video device check' : 'Export frame'
+  status.textContent = test ? 'Checking H.264 support…' : 'Preparing image…'
+  $('#cancel').hidden = !test
+  output.showModal()
+  try {
+    const encode = test ? (await import('./diagnostic.js')).testClip : png
+    signal.throwIfAborted()
+    const blob = await view.capture((canvas,draw)=>encode(canvas,draw,signal,(n,total)=>{
+      status.textContent = 'Encoding frame '+n+' of '+total
+    }))
+    if(signal.aborted) return
+    const kind = test ? 'MP4' : 'PNG'
+    const name = 'handoff-'+(portrait?'9x16':'16x9')+(test?'-test.mp4':'.png')
+    file = new File([blob],name,{type:blob.type})
+    url = URL.createObjectURL(file)
+    const preview = test ? video : image
+    preview.src = url
+    preview.hidden = false
+    status.textContent = $('.size').textContent+' · '+(test?'MP4 · 2 s · 24 fps':'PNG')+' · '+Math.ceil(file.size/1024)+' KB'
+    save.href = url
+    save.download = name
+    $('#save span').textContent = 'Save '+kind
+    $('.saves').hidden = false
+    share.hidden = !navigator.canShare?.({files:[file]})
+  } catch(error) {
+    if (!signal.aborted) {
+      console.error(error)
+      status.textContent = test ? 'MP4 export failed on this device. Try an updated browser with H.264 encoding. PNG export remains available.' : 'Could not create this image. Close this panel and try again.'
+    }
+  } finally {
+    $('#cancel').hidden = true
+    job = null
   }
-})
+}
 
-document.querySelector('#reset').addEventListener('click', () => {
-  axes.animating = false
-  controls.reset()
-})
-document.querySelector('#grid').addEventListener('click', event => {
-  grid.visible = !grid.visible
-  event.currentTarget.setAttribute('aria-pressed', String(grid.visible))
-  requestRender()
-})
-
-new ResizeObserver(() => {
-  const { clientWidth: width, clientHeight: height } = canvas
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
-  renderer.setSize(width, height, false)
-  camera.aspect = width / height
-  camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(0.384 / Math.min(camera.aspect, 1)))
-  camera.updateProjectionMatrix()
-  requestRender()
-}).observe(canvas)
+$('#export').onclick = () => exportMedia(false)
+$('#check').onclick = () => exportMedia(true)
+$('#cancel').onclick = () => output.close()
+output.onclose = () => {
+  job?.abort()
+  video.pause()
+  video.removeAttribute('src')
+  video.load()
+  image.removeAttribute('src')
+  video.hidden = image.hidden = $('.saves').hidden = true
+  save.removeAttribute('href')
+  if (url) URL.revokeObjectURL(url)
+  url = file = null
+}
+share.onclick = async () => {
+  try { await navigator.share({files:[file]}) }
+  catch(error) {
+    if(error.name!=='AbortError') status.textContent = 'Sharing unavailable. Use Save to download the file.'
+  }
+}

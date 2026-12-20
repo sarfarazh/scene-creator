@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
+    "test": "node --test",
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview"
@@ -17,6 +18,7 @@
   "homepage": "https://github.com/sarfarazh/scene-creator#readme",
   "type": "module",
   "dependencies": {
+    "mediabunny": "^1.66.8",
     "three": "^0.187.0"
   },
   "devDependencies": {

@@ -1,8 +1,10 @@
 # Scene Creator · Project brief
 
-**Product direction** · [MVP specification and acceptance tests](./mvp-spec.md)
+**Product direction** · [MVP specification and acceptance tests](./mvp-spec.md) · [Stage plan and live tests](./development-plan.md)
 
 Scene Creator is a browser-based previsualization tool for filmmakers and AI creators. It lets a director stage a short scene with life-size stand-ins, try different ways to film it, and export the camera view as a still image or a video. All creative decisions in the tool are repeatable and made locally. The creator chooses where to use the resulting files.
+
+Design for a phone browser first. A creator should be able to finish a scene using touch in portrait orientation. Desktop browsers get the same core workflow with more space for inspecting the set. The MVP is free to use. Dedicated professional and commercial features come later.
 
 ## The problem
 

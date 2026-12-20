@@ -1,35 +1,90 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Scene Creator</title>
-    <link rel="stylesheet" href="/src/style.css">
-  </head>
-  <body>
-    <canvas aria-label="Interactive 3D viewport"></canvas>
-    <header>
-      <svg class="logo" viewBox="0 0 24 24" aria-hidden="true">
-        <path fill="#d7ccff" d="M12 1 23 7 12 13 1 7Z"/>
-        <path fill="#a68aff" d="M1 9 11 14.5V24L1 18.5Z"/>
-        <path fill="#7758d8" d="M23 9 13 14.5V24L23 18.5Z"/>
-      </svg>
-      Scene Creator
-      <span>Perspective</span>
-    </header>
-    <nav aria-label="Viewport controls">
-      <button id="grid" title="Toggle grid" aria-label="Toggle grid" aria-pressed="true">
-        <svg viewBox="0 0 24 24"><path d="M9 3 4 21M20 3l-5 18M4 8h18M2 16h18"/></svg>
-      </button>
-      <button id="reset" title="Reset view" aria-label="Reset view">
-        <svg viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></svg>
-      </button>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#131418">
+  <title>Scene Creator · Handoff</title>
+  <link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="cam" viewBox="0 0 24 24"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="m16 10 6-4v12l-6-4"/></symbol>
+    <symbol id="cube" viewBox="0 0 24 24"><path d="M12 2 22 7.5V17L12 22 2 17V7.5zM2 7.5 12 13l10-5.5M12 13v9"/></symbol>
+    <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 5 2.2c-1.2.9-2 1.1-2 2.3M12 17h.01"/></symbol>
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></symbol>
+    <symbol id="contract" viewBox="0 0 24 24"><path d="M9 3v6H3m12-6v6h6m0 6h-6v6M3 15h6v6"/></symbol>
+    <symbol id="grid" viewBox="0 0 24 24"><path d="M9 3 4 21M20 3l-5 18M4 8h18M2 16h18"/></symbol>
+    <symbol id="reset" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="slate" viewBox="0 0 24 24"><path d="M3 10h18v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 10 2 6l18-4 1 4zM7 5l4 3m2-4 4 3"/></symbol>
+    <symbol id="aperture" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m8 3 5.5 9.5M18 4l-5.5 9.5M22 13h-11M16 21l-5.5-9.5M6 20l5.5-9.5M2 11h11"/></symbol>
+  </svg>
+  <header>
+    <h1><svg class="brand" viewBox="0 0 32 32" aria-hidden="true"><path fill="#d8ccff" d="M16 1 31 9 16 17 1 9Z"/><path fill="#ad91ff" d="M1 12 14.7 19.3V32L1 24.5Z"/><path fill="#8561e9" d="M31 12 17.3 19.3V32L31 24.5Z"/></svg>Scene Creator</h1>
+    <nav class="switch" aria-label="View">
+      <button id="camera" aria-pressed="true"><svg><use href="#cam"/></svg>Camera</button>
+      <button id="director" aria-pressed="false"><svg><use href="#cube"/></svg>Director</button>
     </nav>
-    <footer>
-      <span><i class="left"></i>Orbit</span>
-      <span><i class="right"></i>Pan</span>
-      <span><i class="wheel"></i>Zoom</span>
-    </footer>
-    <script type="module" src="/src/main.js"></script>
-  </body>
+    <div class="actions">
+      <button id="info" aria-label="Help and device check" title="Help and device check"><svg><use href="#help"/></svg></button>
+      <button id="export" class="primary"><svg><use href="#download"/></svg>Export<span> frame</span></button>
+    </div>
+  </header>
+  <main>
+    <div class="meta">
+      <span id="viewName">Camera 01</span>
+      <span class="size">1280 × 720</span>
+      <div id="tools" hidden>
+        <button id="toggleGrid" title="Toggle grid" aria-label="Toggle grid" aria-pressed="true"><svg><use href="#grid"/></svg></button>
+        <button id="home" title="Reset director view" aria-label="Reset director view"><svg><use href="#reset"/></svg></button>
+      </div>
+      <button id="zoom" aria-label="Expand view" title="Expand view"><svg><use href="#expand"/></svg></button>
+    </div>
+    <div id="stage">
+      <div id="frame"><canvas aria-label="Handoff camera preview"></canvas></div>
+      <canvas id="inset" aria-label="Shot camera preview" hidden></canvas>
+      <p id="failure" role="alert" hidden></p>
+    </div>
+    <div class="hint"><span id="gestures" hidden>Drag to orbit · Pinch or scroll to zoom · Two fingers or right-drag to pan</span></div>
+  </main>
+  <footer>
+    <div class="shot">
+      <div class="tile"><svg><use href="#slate"/></svg></div>
+      <div><small>Handoff</small><strong>Wide two-shot</strong></div>
+    </div>
+    <div class="switch" role="group" aria-label="Output aspect ratio">
+      <button id="wide" aria-pressed="true"><i></i>16:9</button>
+      <button id="tall" aria-pressed="false"><i></i>9:16</button>
+    </div>
+    <div class="lens"><svg><use href="#aperture"/></svg><div><small>Auto lens</small><strong>35 mm</strong></div></div>
+  </footer>
+  <dialog id="guide" aria-labelledby="guideTitle">
+    <button class="close" aria-label="Close"><svg><use href="#close"/></svg></button>
+    <small>Scene Creator · Stage 1 · v1.0.0</small>
+    <h2 id="guideTitle">The handoff</h2>
+    <p><b>Camera</b> shows your exported frame. Choose 16:9 for landscape or 9:16 for portrait. The 35 mm camera steps back to keep both people in the portrait frame.</p>
+    <p><b>Director</b> lets you inspect the set without changing the shot. Drag to orbit, pinch to zoom and use two fingers to pan. With a mouse, scroll to zoom and right-drag to pan.</p>
+    <p><b>Export</b> saves a clean PNG. The scene and files stay on this device.</p>
+    <hr>
+    <h3>Video device check</h3>
+    <p>Try a 2-second camera move at 24 fps to check local MP4 encoding. Download and reopen the clip to confirm playback.</p>
+    <button id="check" class="secondary">Test MP4 export</button>
+  </dialog>
+  <dialog id="output" aria-labelledby="outputTitle">
+    <button class="close" aria-label="Close"><svg><use href="#close"/></svg></button>
+    <small>Handoff · Wide two-shot</small>
+    <h2 id="outputTitle">Export frame</h2>
+    <p id="status" role="status"></p>
+    <img hidden alt="Exported Handoff frame">
+    <video hidden playsinline controls muted></video>
+    <div class="saves" hidden>
+      <a id="save" class="primary"><svg><use href="#download"/></svg><span>Save PNG</span></a>
+      <button id="share" class="secondary" hidden>Share</button>
+    </div>
+    <button id="cancel" hidden class="secondary">Cancel</button>
+  </dialog>
+  <script type="module" src="/src/main.js"></script>
+</body>
 </html>
