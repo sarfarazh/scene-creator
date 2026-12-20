@@ -63,6 +63,7 @@ export const tracks = kind => kind==='follow' || kind==='profile'
 export const library = {
   push: ['Move closer','Push-in',[35,50],'Move from both people to one subject.'],
   shoulder: ['Look past someone','Over the shoulder',[50,35],'Look over one shoulder at the other person.'],
+  rack: ['Shift attention','Rack focus',[50,35],'Bring a second subject into focus during the shot.'],
   wide: ['Show both','Wide two-shot',[35,50],'Keep both people in the picture.'],
   long: ['Isolate someone','Long lens',[135,35,50,85],'Frame one person against a larger background.'],
   low: ['Look up','Worm’s eye',[24,28],'Look up from near the ground.'],
@@ -123,7 +124,20 @@ export function composeShot(camera,s,index=0) {
   const {x,z,side} = targets[subject] || targets.orange
   const pos = camera.position
   let aim = [x,1.32,z]
-  switch (kind) {
+  // For a two-depth composition, look down the line of the actors from
+  // the car side. This clears the near shoulder and keeps the case visible.
+  if (kind==='rack' || (s.focus && ['shoulder','long'].includes(kind))) {
+    const near = side===1 ? targets.teal : targets.orange
+    const length = (p ? 2.45 : kind==='long' ? 2.5 : 1.42)*mm/50
+    const offset = (p ? 0.79 : 0.68) + (kind==='long' && !s.street ? 0.42 : 0)
+    pos.set(near.x+side*length-0.259*offset,1.68,near.z-side*length*0.268-0.966*offset)
+    const center = new Vector3(x,1.3,z)
+    const mid = new Vector3(-0.025,1,-0.53)
+    if (s.street) mid.set(near.x,1.45,near.z)
+    const direction = center.clone().sub(pos).normalize().lerp(mid.sub(pos).normalize(),0.5).normalize()
+    pos.addScaledVector(direction,t*length*0.2)
+    aim = direction.multiplyScalar(length+2).add(pos).toArray()
+  } else switch (kind) {
     case 'follow':
     case 'profile':
     case 'ground':
@@ -192,6 +206,12 @@ export function composeShot(camera,s,index=0) {
       camera.layers.disable(2)
       pos.set(-0.54-side*0.32,1.15,-2.23+side*0.08)
       aim = [x,1.22,z]
+      if (s.focus) {
+        pos.set(side===1 ? -0.66 : -0.48,1.045,-2.72)
+        const a = new Vector3(x,1.58,z).sub(pos).normalize()
+        const b = new Vector3(-0.025,1.01,-0.53).sub(pos).normalize()
+        aim = a.lerp(b,0.5).multiplyScalar(2.5).add(pos).toArray()
+      }
       break
     case 'detail': {
       const d = 0.99*mm/(p ? 20.25 : 36)*(1-0.22*t)

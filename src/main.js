@@ -1,5 +1,7 @@
+import { focusChoices, focusAt } from './focus.js'
+import { PerspectiveCamera } from 'three'
 import { viewport } from './viewport.js'
-import { walkLibrary, tracks, library, available, canMove, customLenses, walkKeys, FPS, frameAtTime, frameSettings, retime } from './shot.js'
+import { composeShot, walkLibrary, tracks, library, available, canMove, customLenses, walkKeys, FPS, frameAtTime, frameSettings, retime } from './shot.js'
 import { createExporter } from './export.js'
 import { createHistory } from './history.js'
 
@@ -10,6 +12,7 @@ let director = false
 let portrait = matchMedia('(max-width: 600px) and (orientation: portrait)').matches
 let view, settings, animation
 let frame = 0
+let focus = null
 let kind = 'push', person = 'orange'
 let angle   // the camera position the director last chose in Explore scene
 const scene = $('#scene'), lens = $('#lens'), move = $('#move')
@@ -34,6 +37,7 @@ function roles(id) {
 
 function setup(id) {
   kind = id
+  focus = id==='rack' ? 'forward' : null
   const [title,term,lenses] = entry(id)
   $('#shotName').textContent = title
   $('#shotTerm').textContent = term
@@ -73,6 +77,10 @@ function describeShot() {
     if (settings.rise) hint += ' Rise up starts at '+settings.seconds/2+' s and continues to the end.'
     else if (tracks(kind)) hint += ' Add a rise for the second half.'
   }
+  if (settings.focus) {
+    const [a,b] = settings.focus
+    hint = (moving ? 'Move closer and shift' : 'Shift')+' focus from '+names[a]+' to '+names[b]+' during the middle third.'
+  }
   if (walking() && kind==='custom') hint += ' The person keeps walking.'
   if ($('#playHint').textContent!==hint) $('#playHint').textContent = hint
 }
@@ -86,7 +94,7 @@ function restart(reset=!walking()) {
 
 // Everything Undo can bring back.
 let past
-const snapshot = () => ({director,portrait,kind,person,angle,scene:scene.selectedIndex,subject:subject.value,
+const snapshot = () => ({director,portrait,kind,person,angle,focus,scene:scene.selectedIndex,subject:subject.value,
   lens:kind==='custom' ? null : lens.selectedIndex,move:move.selectedIndex,duration:duration.value,pose:view.place()})
 
 function commit(moved=false) {
@@ -103,6 +111,7 @@ function undo() {
   ;({director,portrait,kind,person,angle} = state)
   scene.selectedIndex = state.scene
   setup(kind)
+  focus = state.focus
   subject.value = state.subject
   if (kind!=='custom') lens.selectedIndex = state.lens
   move.selectedIndex = state.move
@@ -129,7 +138,11 @@ function showLibrary() {
     const reason = id==='car' ? 'No car here. Switch to Handoff.' : 'No briefcase here. Switch to Handoff.'
     card.innerHTML = '<canvas width="320" height="180"></canvas><b>'+title+'</b><span>'+term+'</span><em>'+(card.disabled ? reason : cue)+'</em>'
     const role = roles(id).includes(person) ? person : roles(id)[0]
-    if (!card.disabled) previews.push([card.firstChild,config(id,role,false,lenses[0],id==='push')])
+    if (!card.disabled) {
+      const preview = config(id,role,false,lenses[0],id==='push')
+      if (id==='rack') preview.focus = focusChoices(preview)
+      previews.push([card.firstChild,preview])
+    }
     else card.firstChild.remove()
     card.onclick = () => {
       $('#library').close()
@@ -146,6 +159,35 @@ function showLibrary() {
   view.thumbnails(previews)
   $('#library').showModal()
   $('#library').scrollTop = 0
+}
+
+const panel = $('#focusPanel'), from = $('#fromFocus'), to = $('#toFocus')
+$('#focus').onclick = () => {
+  pause()
+  const ids = focusChoices(settings)
+  $('#focusControls').hidden = !ids.length
+  $('#focusError').textContent = ''
+  $('#focusHelp').textContent = ids.length
+    ? 'Keep the first subject sharp, then shift to the second in the middle third. The camera may reframe to include both. Your lens stays fixed.'
+    : 'This view needs two visible subjects at different distances. In Handoff, choose Shift attention, Show both, Look past someone, Isolate someone or Inside the car.'
+  for (const select of [from,to]) select.replaceChildren(...ids.map(id=>new Option(names[id],id)))
+  if (ids.length) [from.value,to.value] = settings.focus || ids
+  $('#clearFocus').hidden = !focus || kind==='rack'
+  panel.showModal()
+}
+$('#applyFocus').onclick = () => {
+  if (from.value===to.value) {
+    $('#focusError').textContent = 'Choose two different subjects so the focus can change.'
+    return
+  }
+  focus = from.value===focusChoices(settings)[0] ? 'forward' : 'reverse'
+  panel.close()
+  restart()
+}
+$('#clearFocus').onclick = () => {
+  focus = null
+  panel.close()
+  restart()
 }
 
 setup(kind)
@@ -201,6 +243,7 @@ function displayError(message) {
   if (!message && settings) configure()
 }
 
+const focusCamera = new PerspectiveCamera()
 function seek(index) {
   frame = Math.max(0,Math.min(index,settings.frames-1))
   timeline.value = frame
@@ -210,6 +253,14 @@ function seek(index) {
   $('#count').textContent = (frame+1)+' / '+settings.frames
   $('#previous').disabled = frame === 0
   $('#next').disabled = frame === settings.frames-1
+  const readout = $('#focusReadout')
+  readout.hidden = !director || !settings.focus
+  if (!readout.hidden) {
+    composeShot(focusCamera,settings,frame)
+    const {depth,amount} = focusAt(focusCamera,settings,frame)
+    const label = amount===0 ? names[settings.focus[0]] : amount===1 ? names[settings.focus[1]] : 'Shifting focus'
+    readout.textContent = label+' · '+depth.toFixed(2)+' m'
+  }
   view.seek(frame)
 }
 
@@ -244,6 +295,12 @@ function togglePlayback() {
 
 function configure() {
   settings = config(kind,subject.value,portrait,Number(lens.value),move.selectedIndex===1)
+  if (focus) {
+    settings.focus = focusChoices(settings)
+    if (focus==='reverse') settings.focus.reverse()
+  }
+  $('#focus').setAttribute('aria-pressed',String(Boolean(focus)))
+  $('#focus').textContent = focus ? 'Focus ✓' : 'Focus'
   describeShot()
   timeline.max = settings.frames-1
   view.configure(director,settings,frame)
@@ -353,6 +410,6 @@ $('#info').onclick = () => { pause(); $('#guide').showModal() }
 $('#export').onclick = () => {
   pause()
   const who = (kind==='shoulder' ? 'Past '+names[subject.value]+' · ' : '')+names[settings.subject]
-  openExport(settings,frame,[entry(kind)[0],settings.rise ? 'Rise up' : '',kind==='custom' ? '' : who,settings.mm+' mm'].filter(Boolean).join(' · '))
+  openExport(settings,frame,[entry(kind)[0],settings.rise ? 'Rise up' : settings.focus ? 'Rack focus' : '',kind==='custom' ? '' : who,settings.mm+' mm'].filter(Boolean).join(' · '))
 }
 for (const button of document.querySelectorAll('.close')) button.onclick = () => button.closest('dialog').close()

@@ -1,3 +1,4 @@
+import { focusRenderer } from './focus.js'
 import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { createScene } from './scene.js'
@@ -41,6 +42,7 @@ function makeRig(helpers) {
 
 export function viewport(canvas, stage, onError, onMoved) {
   const renderer = new T.WebGLRenderer({canvas,antialias:true,alpha:false})
+  const renderShot = focusRenderer(renderer)
   renderer.shadowMap.enabled = true
   renderer.shadowMap.autoUpdate = false
   renderer.shadowMap.needsUpdate = true
@@ -125,7 +127,7 @@ export function viewport(canvas, stage, onError, onMoved) {
         }
         helpers.visible = false
         renderer.setViewport(0,0,iw,ih)
-        renderer.render(scene,shot)
+        renderShot(scene,shot,settings,frameIndex)
         inset.getContext('2d').drawImage(canvas,0,py-ih,iw,ih,0,0,iw,ih)
         renderer.setViewport(0,0,px,py)
       }
@@ -134,7 +136,8 @@ export function viewport(canvas, stage, onError, onMoved) {
     helpers.visible = director
     // Never draw the camera marker over the view from the camera's own position.
     helpers.children[0].visible = observer.position.distanceTo(shot.position)>0.7
-    renderer.render(scene,director ? observer : shot)
+    if (director) renderer.render(scene,observer)
+    else renderShot(scene,shot,settings,frameIndex,true)
   }
   function invalidate() {
     pending ??= requestAnimationFrame(draw)
@@ -192,7 +195,7 @@ export function viewport(canvas, stage, onError, onMoved) {
           renderer.shadowMap.needsUpdate = true
         }
         composeShot(camera, snapshot, index)
-        renderer.render(scene,camera)
+        renderShot(scene,camera,snapshot,index)
         ctx.drawImage(canvas,0,0)
       })
     } finally {
@@ -254,7 +257,7 @@ export function viewport(canvas, stage, onError, onMoved) {
           renderer.shadowMap.needsUpdate = true
         }
         composeShot(camera,config,index)
-        renderer.render(scene,camera)
+        renderShot(scene,camera,config,index)
         target.getContext('2d').drawImage(canvas,0,0)
       }
     } finally {

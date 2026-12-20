@@ -235,3 +235,17 @@ body,main { grid-template-columns:minmax(0,1fr) }
   #move { max-width:100% }
   .meta #scene { max-width:47% }
 }
+
+#focus { border:1px solid #b9a2ff66; font:600 13px system-ui; padding:0 10px; min-height:36px; color:#dacceF }
+#focus[aria-pressed=true] { background:#b9a2ff; color:#201634 }
+#focusControls { display:grid; gap:12px }
+#focusControls select { display:block; margin-top:5px }
+#focusError { color:#ffba9c; margin:0 }
+#focusError:empty { display:none }
+#focusReadout { position:absolute; left:5px; bottom:5px; z-index:1; background:#101115e0; border-radius:6px; padding:5px 8px; font-size:12px; pointer-events:none }
+@media(max-width:610px) {
+  #focus { padding:0 5px; font-size:12px }
+  .meta select { flex:1 }
+  .meta #scene { flex:1.22 }
+  .meta:has(#tools:not([hidden])) #focus { display:none }
+}

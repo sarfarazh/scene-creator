@@ -39,6 +39,7 @@
     <div class="meta">
       <select id="scene" aria-label="Scene"><option>Handoff</option><option>Street encounter</option><option>Walk down a street</option></select>
       <select id="lens" aria-label="Lens · 36 mm long edge"></select>
+      <button id="focus" aria-haspopup="dialog" aria-pressed="false">Focus</button>
       <span class="size"></span>
       <div id="tools" hidden>
         <button id="toggleGrid" title="Toggle grid" aria-label="Toggle grid" aria-pressed="true"><svg><use href="#grid"/></svg></button>
@@ -48,6 +49,7 @@
     </div>
     <div id="stage">
       <div id="frame"><canvas aria-label="Handoff camera preview"></canvas><div id="finder" hidden><span></span></div></div>
+      <span id="focusReadout" hidden></span>
       <canvas id="inset" aria-label="Shot camera preview" hidden></canvas>
       <p id="failure" role="alert" hidden></p>
       <div id="legend" hidden aria-label="Keyboard controls">
@@ -106,15 +108,30 @@
     <p>Each shot starts with its Auto lens. For tracking and rising shots, select Walk down a street in the scene menu.</p>
     <div id="cards"></div>
   </dialog>
+  <dialog id="focusPanel" aria-labelledby="focusTitle">
+    <button class="close" aria-label="Close"><svg><use href="#close"/></svg></button>
+    <small>Rack focus</small>
+    <h2 id="focusTitle">Shift attention</h2>
+    <p id="focusHelp"></p>
+    <div id="focusControls">
+      <label>Start sharp<select id="fromFocus"></select></label>
+      <label>End sharp<select id="toFocus"></select></label>
+      <p id="focusError" role="alert"></p>
+      <button class="primary" id="applyFocus">Apply focus shift</button>
+      <button id="clearFocus">Remove focus shift</button>
+    </div>
+  </dialog>
   <dialog id="guide" aria-labelledby="guideTitle">
     <button class="close" aria-label="Close"><svg><use href="#close"/></svg></button>
-    <small>Scene Creator · Stage 4 · v1.5.0</small>
+    <small>Scene Creator · Stage 5 · v1.6.0</small>
     <h2 id="guideTitle">Frame your shot</h2>
     <p><b>Shot preview</b> shows what your audience sees. Tap the shot name below to choose a view. Try <b>Look past someone</b> and choose whose shoulder to look over. The other person is your subject.</p>
     <p><b>Explore scene</b> is your viewfinder. Drag to orbit, pinch to walk closer and use two fingers to slide. The frame shows what the current lens would capture. Your shot changes only when you tap <b>Put camera here</b>. <b>Start from my shot</b> takes you to the camera so you can adjust it. On a keyboard, <b>W A S D</b> walks and <b>Q E</b> lowers or raises you. <b>Undo</b> (Ctrl+Z) steps back through shot changes and camera moves.</p>
     <p><b>Movement</b> controls the camera. For a moving subject choose <b>Walk down a street</b>. Try Walk behind or Move alongside, then select <b>Rise up</b> under Add to shot. The camera starts rising halfway through. Drag the timeline or step through frames to choose a still.</p>
+    <p><b>Focus</b> shifts sharpness between two subjects in the middle third of a shot. Choose Shift attention or add focus to a compatible view. Try Look past someone with Move closer in Handoff.</p>
     <p><b>Lens</b> uses a 36 mm sensor long edge. Try 35 and 85 mm on Isolate someone. The camera backs up to keep the person the same size while the background appears larger.</p>
     <p><b>Export</b> always uses Shot preview. Keep this page open while rendering. All processing stays on your device.</p>
+    <p id="gpuTime">Focus GPU timing appears after playback on supported devices.</p>
   </dialog>
   <dialog id="output" aria-labelledby="outputTitle">
     <button class="close" aria-label="Close"><svg><use href="#close"/></svg></button>
