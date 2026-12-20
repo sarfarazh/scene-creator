@@ -1,45 +1,95 @@
 import { viewport } from './viewport.js'
+import { FPS, frameAtTime, frameSettings, retime } from './shot.js'
+import { createExporter } from './export.js'
 
 const $ = selector => document.querySelector(selector)
-const guide = $('#guide'), output = $('#output')
-const status = $('#status'), save = $('#save'), share = $('#share')
-const video = $('video'), image = $('img')
+const motion = $('#motion'), subject = $('#subject'), duration = $('#duration')
+const timeline = $('#timeline'), play = $('#play')
 let director = false
-// Only the initial suggestion follows the screen. Rotation never edits the shot.
 let portrait = matchMedia('(max-width: 600px) and (orientation: portrait)').matches
-let view, file, url, job
+let view, settings, animation
+let frame = 0
+let lastSubject = subject.value
 
 function displayError(message) {
+  pause()
   $('#failure').textContent = message
   $('#failure').hidden = !message
-  for (const control of document.querySelectorAll('header button:not(#info), footer button, main button, #check')) {
+  for (const control of document.querySelectorAll('header button:not(#info), footer button, main button, select, input')) {
     control.disabled = Boolean(message)
   }
+  if (!message && settings) configure()
 }
 
-function selectView() {
-  const {width,height} = view.configure(director,portrait)
+function seek(index) {
+  frame = Math.max(0,Math.min(index,settings.frames-1))
+  timeline.value = frame
+  timeline.style.setProperty('--played',100*frame/(settings.frames-1)+'%')
+  timeline.setAttribute('aria-valuetext','Frame '+(frame+1)+' of '+settings.frames)
+  $('#time').textContent = (frame/FPS).toFixed(2)+'s'
+  $('#count').textContent = (frame+1)+' / '+settings.frames
+  $('#previous').disabled = frame === 0
+  $('#next').disabled = frame === settings.frames-1
+  view.seek(frame)
+}
+
+function setPlaying(playing) {
+  play.title = playing ? 'Pause' : 'Play'
+  play.setAttribute('aria-label', play.title)
+  $('#play use').setAttribute('href',playing ? '#pauseIcon' : '#playIcon')
+}
+
+function pause() {
+  cancelAnimationFrame(animation)
+  animation = undefined
+  setPlaying(false)
+}
+
+function togglePlayback() {
+  if (animation !== undefined) return pause()
+  if (frame === settings.frames-1) seek(0)
+  const startFrame = frame
+  const start = performance.now()
+  setPlaying(true)
+  function tick(now) {
+    const elapsed = Math.max(0,now-start)
+    const index = frameAtTime(startFrame,elapsed,settings.frames)
+    if (frame !== index) seek(index)
+    if (elapsed >= (settings.frames-startFrame)*1000/FPS) pause()
+    else animation = requestAnimationFrame(tick)
+  }
+  animation = requestAnimationFrame(tick)
+}
+
+function configure() {
+  const wide = motion.value === 'wide'
+  subject.disabled = wide
+  subject.value = wide ? 'wide' : lastSubject
+  settings = frameSettings(portrait,subject.value,parseInt(duration.value,10))
+  timeline.max = settings.frames-1
+  view.configure(director,settings,frame)
+  seek(frame)
   for (const [id,active] of Object.entries({director,camera:!director,wide:!portrait,tall:portrait})) {
     $('#'+id).setAttribute('aria-pressed',String(active))
   }
-  $('.size').textContent = width+' × '+height
+  $('.size').textContent = settings.width+' × '+settings.height
   $('.size').hidden = director
-  $('#viewName').textContent = director ? 'Director' : 'Camera 01'
-  $('#tools').hidden = $('#gestures').hidden = !director
+  $('#viewName').textContent = director ? 'Director' : 'Handoff'
+  $('#tools').hidden = !director
 }
 
 try {
-  view = viewport($('canvas'),$('#stage'),displayError)
-  selectView()
+  view = viewport($('#frame canvas'),$('#stage'),displayError)
+  configure()
 } catch(error) {
   console.error(error)
   displayError('Unable to start the 3D view. Try a browser with WebGL 2 and hardware acceleration enabled.')
 }
-
-$('#camera').onclick = () => { director = false; selectView() }
-$('#director').onclick = () => { director = true; selectView() }
-$('#wide').onclick = () => { portrait = false; selectView() }
-$('#tall').onclick = () => { portrait = true; selectView() }
+const openExport = createExporter(view)
+$('#camera').onclick = () => { director = false; configure() }
+$('#director').onclick = () => { director = true; configure() }
+$('#wide').onclick = () => { portrait = false; configure() }
+$('#tall').onclick = () => { portrait = true; configure() }
 $('#home').onclick = () => view.reset()
 $('#toggleGrid').onclick = event => event.currentTarget.setAttribute('aria-pressed',view.toggleGrid())
 $('#zoom').onclick = () => {
@@ -48,76 +98,35 @@ $('#zoom').onclick = () => {
   $('#zoom').title = expanded ? 'Exit expanded view' : 'Expand view'
   $('#zoom').setAttribute('aria-label',$('#zoom').title)
 }
-document.addEventListener('keydown',event => {
-  if (event.key==='Escape' && !document.querySelector('dialog[open]') &&
-      document.body.classList.contains('expanded')) $('#zoom').click()
+
+motion.onchange = subject.onchange = event => {
+  pause()
+  if (event.target === subject) lastSubject = subject.value
+  frame = 0
+  configure()
+}
+duration.onchange = () => {
+  pause()
+  frame = retime(frame,settings.frames,parseInt(duration.value,10)*FPS)
+  configure()
+}
+play.onclick = togglePlayback
+timeline.onpointerdown = pause
+timeline.oninput = () => { pause(); seek(timeline.valueAsNumber) }
+$('#previous').onclick = () => { pause(); seek(frame-1) }
+$('#next').onclick = () => { pause(); seek(frame+1) }
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause() })
+document.addEventListener('keydown', event => {
+  if (document.querySelector('dialog[open]') || play.disabled) return
+  if (event.key === 'Escape' && document.body.classList.contains('expanded')) $('#zoom').click()
+  if (event.target !== document.body) return
+  if (event.code === 'Space') { event.preventDefault(); togglePlayback() }
+  if (event.key === 'ArrowLeft') $('#previous').click()
+  if (event.key === 'ArrowRight') $('#next').click()
 })
-$('#info').onclick = () => guide.showModal()
+$('#info').onclick = () => { pause(); $('#guide').showModal() }
+$('#export').onclick = () => {
+  pause()
+  openExport(settings,frame,motion.selectedOptions[0].text+' · '+subject.selectedOptions[0].text)
+}
 for (const button of document.querySelectorAll('.close')) button.onclick = () => button.closest('dialog').close()
-
-function png(canvas, draw) {
-  draw()
-  return new Promise((resolve,reject)=>canvas.toBlob(
-    blob=>blob ? resolve(blob) : reject(new Error('PNG encoding failed')), 'image/png'))
-}
-
-async function exportMedia(test) {
-  if(job) return
-  guide.close()
-  job = new AbortController()
-  const {signal} = job
-  $('#outputTitle').textContent = test ? 'Video device check' : 'Export frame'
-  status.textContent = test ? 'Checking H.264 support…' : 'Preparing image…'
-  $('#cancel').hidden = !test
-  output.showModal()
-  try {
-    const encode = test ? (await import('./diagnostic.js')).testClip : png
-    signal.throwIfAborted()
-    const blob = await view.capture((canvas,draw)=>encode(canvas,draw,signal,(n,total)=>{
-      status.textContent = 'Encoding frame '+n+' of '+total
-    }))
-    if(signal.aborted) return
-    const kind = test ? 'MP4' : 'PNG'
-    const name = 'handoff-'+(portrait?'9x16':'16x9')+(test?'-test.mp4':'.png')
-    file = new File([blob],name,{type:blob.type})
-    url = URL.createObjectURL(file)
-    const preview = test ? video : image
-    preview.src = url
-    preview.hidden = false
-    status.textContent = $('.size').textContent+' · '+(test?'MP4 · 2 s · 24 fps':'PNG')+' · '+Math.ceil(file.size/1024)+' KB'
-    save.href = url
-    save.download = name
-    $('#save span').textContent = 'Save '+kind
-    $('.saves').hidden = false
-    share.hidden = !navigator.canShare?.({files:[file]})
-  } catch(error) {
-    if (!signal.aborted) {
-      console.error(error)
-      status.textContent = test ? 'MP4 export failed on this device. Try an updated browser with H.264 encoding. PNG export remains available.' : 'Could not create this image. Close this panel and try again.'
-    }
-  } finally {
-    $('#cancel').hidden = true
-    job = null
-  }
-}
-
-$('#export').onclick = () => exportMedia(false)
-$('#check').onclick = () => exportMedia(true)
-$('#cancel').onclick = () => output.close()
-output.onclose = () => {
-  job?.abort()
-  video.pause()
-  video.removeAttribute('src')
-  video.load()
-  image.removeAttribute('src')
-  video.hidden = image.hidden = $('.saves').hidden = true
-  save.removeAttribute('href')
-  if (url) URL.revokeObjectURL(url)
-  url = file = null
-}
-share.onclick = async () => {
-  try { await navigator.share({files:[file]}) }
-  catch(error) {
-    if(error.name!=='AbortError') status.textContent = 'Sharing unavailable. Use Save to download the file.'
-  }
-}

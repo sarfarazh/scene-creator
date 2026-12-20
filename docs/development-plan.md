@@ -1,6 +1,6 @@
 # Scene Creator · Mobile-first development plan
 
-[Project brief](./project-brief.md) · [MVP specification](./mvp-spec.md) · [Live testing site](https://scene-creator.netlify.app/)
+[Current status and progress log](./progress.md) · [Project brief](./project-brief.md) · [MVP specification](./mvp-spec.md) · [Live testing site](https://scene-creator.netlify.app/)
 
 **Seven releases, each ending with a hands-on test on the live site.** The original cube viewport is the baseline. The first useful output is a still image. The first moving shot follows immediately, so we can test the entire path from camera choice to a saved phone video before expanding the library.
 
@@ -93,11 +93,7 @@ The editor is free to use. Rendering and encoding happen on the device. No AI ca
 
 ## Review record
 
-Use one entry per live build. A screenshot or short recording is useful when the issue is visual.
-
-| Stage / commit | Device and browser | Task tried | Expected vs. observed | Pass or revise | Follow-up |
-|---|---|---|---|---|---|
-| 1 / v1.0.0 | Desktop Chrome, including phone-sized viewports | Save first still and check video | Both orientations rendered. Landscape files decoded as 1280 × 720 PNG and 48-frame H.264 MP4 at 24 fps. | Desktop check passed | Physical phone save and reopen pending |
+Keep release checks and creator feedback in the [shared progress log](./progress.md). Include the device, browser and first point of friction when reporting a problem.
 
 ## After the MVP
 

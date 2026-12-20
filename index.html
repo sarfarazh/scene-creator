@@ -18,8 +18,9 @@
     <symbol id="grid" viewBox="0 0 24 24"><path d="M9 3 4 21M20 3l-5 18M4 8h18M2 16h18"/></symbol>
     <symbol id="reset" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></symbol>
     <symbol id="close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
-    <symbol id="slate" viewBox="0 0 24 24"><path d="M3 10h18v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 10 2 6l18-4 1 4zM7 5l4 3m2-4 4 3"/></symbol>
-    <symbol id="aperture" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m8 3 5.5 9.5M18 4l-5.5 9.5M22 13h-11M16 21l-5.5-9.5M6 20l5.5-9.5M2 11h11"/></symbol>
+    <symbol id="playIcon" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4v16l13-8Z"/></symbol>
+    <symbol id="pauseIcon" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14M16 5v14"/></symbol>
+    <symbol id="step" viewBox="0 0 24 24"><path d="M5 5v14l11-7Z" fill="currentColor"/><path d="M19 5v14"/></symbol>
   </svg>
   <header>
     <h1><svg class="brand" viewBox="0 0 32 32" aria-hidden="true"><path fill="#d8ccff" d="M16 1 31 9 16 17 1 9Z"/><path fill="#ad91ff" d="M1 12 14.7 19.3V32L1 24.5Z"/><path fill="#8561e9" d="M31 12 17.3 19.3V32L31 24.5Z"/></svg>Scene Creator</h1>
@@ -28,13 +29,13 @@
       <button id="director" aria-pressed="false"><svg><use href="#cube"/></svg>Director</button>
     </nav>
     <div class="actions">
-      <button id="info" aria-label="Help and device check" title="Help and device check"><svg><use href="#help"/></svg></button>
-      <button id="export" class="primary"><svg><use href="#download"/></svg>Export<span> frame</span></button>
+      <button id="info" aria-label="Help" title="Help"><svg><use href="#help"/></svg></button>
+      <button id="export" class="primary"><svg><use href="#download"/></svg>Export</button>
     </div>
   </header>
   <main>
     <div class="meta">
-      <span id="viewName">Camera 01</span>
+      <span id="viewName">Handoff</span><span class="lensLabel">35 mm</span>
       <span class="size">1280 × 720</span>
       <div id="tools" hidden>
         <button id="toggleGrid" title="Toggle grid" aria-label="Toggle grid" aria-pressed="true"><svg><use href="#grid"/></svg></button>
@@ -47,43 +48,70 @@
       <canvas id="inset" aria-label="Shot camera preview" hidden></canvas>
       <p id="failure" role="alert" hidden></p>
     </div>
-    <div class="hint"><span id="gestures" hidden>Drag to orbit · Pinch or scroll to zoom · Two fingers or right-drag to pan</span></div>
+
+    <section class="transport" aria-label="Playback">
+      <div class="controls">
+        <button id="previous" title="Previous frame" aria-label="Previous frame"><svg><use href="#step"/></svg></button>
+        <button id="play" class="primary" aria-label="Play" title="Play"><svg><use href="#playIcon"/></svg></button>
+        <button id="next" title="Next frame" aria-label="Next frame"><svg><use href="#step"/></svg></button>
+      </div>
+      <input id="timeline" type="range" min="0" max="119" value="0" step="1" aria-label="Shot frame">
+      <div class="clock"><span id="time">0.00s</span><span id="count">1 / 120</span></div>
+    </section>
   </main>
   <footer>
-    <div class="shot">
-      <div class="tile"><svg><use href="#slate"/></svg></div>
-      <div><small>Handoff</small><strong>Wide two-shot</strong></div>
+    <div class="settings">
+      <label>Shot
+        <select id="motion" aria-label="Shot">
+          <option value="push">Push-in</option>
+          <option value="wide">Wide two-shot</option>
+        </select>
+      </label>
+      <label>Subject
+        <select id="subject" aria-label="Subject">
+          <option value="orange">Orange jacket</option>
+          <option value="teal">Teal jacket</option>
+          <option value="case">Briefcase</option>
+          <option value="wide" hidden>Both actors</option>
+        </select>
+      </label>
+      <label>Duration
+        <select id="duration" aria-label="Duration">
+          <option>1 s</option><option>2 s</option><option>3 s</option><option>4 s</option>
+          <option selected>5 s</option><option>6 s</option><option>7 s</option><option>8 s</option>
+          <option>9 s</option><option>10 s</option>
+        </select>
+      </label>
     </div>
     <div class="switch" role="group" aria-label="Output aspect ratio">
       <button id="wide" aria-pressed="true"><i></i>16:9</button>
       <button id="tall" aria-pressed="false"><i></i>9:16</button>
     </div>
-    <div class="lens"><svg><use href="#aperture"/></svg><div><small>Auto lens</small><strong>35 mm</strong></div></div>
   </footer>
   <dialog id="guide" aria-labelledby="guideTitle">
     <button class="close" aria-label="Close"><svg><use href="#close"/></svg></button>
-    <small>Scene Creator · Stage 1 · v1.0.0</small>
+    <small>Scene Creator · Stage 2 · v1.1.0</small>
     <h2 id="guideTitle">The handoff</h2>
-    <p><b>Camera</b> shows your exported frame. Choose 16:9 for landscape or 9:16 for portrait. The 35 mm camera steps back to keep both people in the portrait frame.</p>
-    <p><b>Director</b> lets you inspect the set without changing the shot. Drag to orbit, pinch to zoom and use two fingers to pan. With a mouse, scroll to zoom and right-drag to pan.</p>
-    <p><b>Export</b> saves a clean PNG. The scene and files stay on this device.</p>
-    <hr>
-    <h3>Video device check</h3>
-    <p>Try a 2-second camera move at 24 fps to check local MP4 encoding. Download and reopen the clip to confirm playback.</p>
-    <button id="check" class="secondary">Test MP4 export</button>
+    <p><b>Push-in</b> starts wide and moves toward your subject with a fixed 35 mm lens. Choose <b>Wide two-shot</b> to hold the original framing.</p>
+    <p><b>Play</b> or drag the timeline to preview the shot. Use the step buttons to move one frame at a time. A new subject restarts the shot.</p>
+    <p><b>Director</b> shows the camera and its path. Drag to orbit, pinch to zoom and use two fingers to pan. With a mouse, scroll to zoom and right-drag to pan.</p>
+    <p><b>Export</b> always uses the Camera view. Keep this page open while rendering. All processing stays on your device.</p>
   </dialog>
   <dialog id="output" aria-labelledby="outputTitle">
     <button class="close" aria-label="Close"><svg><use href="#close"/></svg></button>
-    <small>Handoff · Wide two-shot</small>
-    <h2 id="outputTitle">Export frame</h2>
+    <small id="summary"></small>
+    <h2 id="outputTitle">Export</h2>
     <p id="status" role="status"></p>
-    <img hidden alt="Exported Handoff frame">
-    <video hidden playsinline controls muted></video>
-    <div class="saves" hidden>
-      <a id="save" class="primary"><svg><use href="#download"/></svg><span>Save PNG</span></a>
-      <button id="share" class="secondary" hidden>Share</button>
+    <div id="choices">
+      <button id="movie">Full shot <span>MP4</span></button>
+      <button id="still">Current frame <span>PNG</span></button>
+      <button id="pair">First and last frames <span>2 PNGs</span></button>
     </div>
+    <progress hidden aria-label="Rendering progress"></progress>
+    <video hidden playsinline controls muted></video>
+    <div id="results"></div>
     <button id="cancel" hidden class="secondary">Cancel</button>
+    <button id="again" hidden class="secondary">Other export options</button>
   </dialog>
   <script type="module" src="/src/main.js"></script>
 </body>

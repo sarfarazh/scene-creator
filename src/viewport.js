@@ -3,22 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { createScene } from './scene.js'
 import { group, box, tube, lit } from './shapes.js'
 
-export function frameSettings(portrait) {
-  const [width, height] = portrait ? [720,1280] : [1280,720]
-  const sensorHeight = 36 * height / Math.max(width,height)
-  const fov = T.MathUtils.radToDeg(2 * Math.atan(sensorHeight / (2*35)))
-  return {width, height, fov, distance: portrait ? 6.65 : 4.66}
-}
-
-export function composeShot(camera, {width, height, fov, distance}, progress = 0) {
-  camera.aspect = width / height
-  camera.fov = fov
-  camera.position.set(0, 1.38, distance)
-  camera.lookAt(0, 0.958, 0)
-  camera.translateZ(-progress * 0.32)
-  camera.updateProjectionMatrix()
-  camera.updateMatrixWorld()
-}
+import { composeShot } from './shot.js'
 
 // Both camera positions and the cast must fit inside the shorter viewport axis.
 export function resetObserver(camera, target) {
@@ -62,6 +47,10 @@ export function viewport(canvas, stage, onError) {
   const scene = createScene()
   const helpers = group(scene)
   const updateRig = makeRig(helpers)
+  const path = new T.Line(new T.BufferGeometry(), new T.LineDashedMaterial({
+    color:0xfce49c, dashSize:0.12, gapSize:0.07,
+  }))
+  helpers.add(path)
   const grid = new T.GridHelper(32,32,0xc2a4ff,0x9395a8)
   grid.material.transparent = true
   grid.material.opacity = 0.37
@@ -81,6 +70,8 @@ export function viewport(canvas, stage, onError) {
   let busy = false
   let settings
   let pending
+  let frameIndex = 0
+  let insetDirty = true
 
   function reset() {
     resetObserver(observer,orbit.target)
@@ -101,6 +92,27 @@ export function viewport(canvas, stage, onError) {
     const px = Math.round(width*scale), py = Math.round(height*scale)
     if (canvas.width !== px || canvas.height !== py) renderer.setSize(px,py,false)
     fitObserver(observer,w/h)
+    if (insetDirty) {
+      const distance = composeShot(shot,settings,frameIndex)
+      if (director) {
+        updateRig(shot,distance)
+        // Render into the lower corner before drawing the set, without resizing
+        // the WebGL drawing buffer for every second view.
+        const ratio = Math.min(px/settings.width, py/settings.height, 0.5)
+        const iw = Math.max(1,Math.floor(settings.width*ratio))
+        const ih = Math.max(1,Math.floor(settings.height*ratio))
+        if (inset.width !== iw || inset.height !== ih) {
+          inset.width = iw
+          inset.height = ih
+        }
+        helpers.visible = false
+        renderer.setViewport(0,0,iw,ih)
+        renderer.render(scene,shot)
+        inset.getContext('2d').drawImage(canvas,0,py-ih,iw,ih,0,0,iw,ih)
+        renderer.setViewport(0,0,px,py)
+      }
+      insetDirty = false
+    }
     helpers.visible = director
     renderer.render(scene,director ? observer : shot)
   }
@@ -108,25 +120,28 @@ export function viewport(canvas, stage, onError) {
     pending ??= requestAnimationFrame(draw)
   }
 
-  function configure(showDirector,portrait) {
+  function seek(index) {
+    frameIndex = index
+    insetDirty = true
+    invalidate()
+  }
+
+  function configure(showDirector,next,index) {
     director = showDirector
     orbit.enabled = director
-    settings = frameSettings(portrait)
-    const {width,height,distance} = settings
-    composeShot(shot, settings)
-    updateRig(shot,distance)
+    settings = next
     canvas.setAttribute('aria-label',director ? 'Orbit around the Handoff set' : 'Handoff camera preview')
     inset.hidden = !director
-    if (director) {
-      helpers.visible = false
-      inset.width = width/2
-      inset.height = height/2
-      renderer.setSize(inset.width,inset.height,false)
-      renderer.render(scene,shot)
-      inset.getContext('2d').drawImage(canvas,0,0)
+    path.visible = settings.subject !== 'wide'
+    if (director && path.visible) {
+      composeShot(shot,settings,0)
+      const start = shot.position.clone()
+      composeShot(shot,settings,settings.frames-1)
+      path.geometry.setFromPoints([start,shot.position])
+      path.geometry.computeBoundingSphere()
+      path.computeLineDistances()
     }
-    invalidate()
-    return settings
+    seek(index)
   }
 
   // Copy WebGL pixels synchronously before yielding to a browser encoder.
@@ -142,9 +157,9 @@ export function viewport(canvas, stage, onError) {
     try {
       helpers.visible = false
       renderer.setSize(width,height,false)
-      return await encode(target, (progress=0) => {
+      return await encode(target, index => {
         if (renderer.getContext().isContextLost()) throw new Error('Graphics context lost')
-        composeShot(camera, snapshot, progress)
+        composeShot(camera, snapshot, index)
         renderer.render(scene,camera)
         ctx.drawImage(canvas,0,0)
       })
@@ -156,14 +171,14 @@ export function viewport(canvas, stage, onError) {
 
   reset()
   orbit.addEventListener('change',invalidate)
-  new ResizeObserver(invalidate).observe(stage)
+  new ResizeObserver(() => seek(frameIndex)).observe(stage)
   canvas.addEventListener('webglcontextlost',()=>onError('Graphics paused. Waiting for the device to restore the view.'))
   canvas.addEventListener('webglcontextrestored',()=>{
     renderer.shadowMap.needsUpdate = true
     onError('')
-    invalidate()
+    seek(frameIndex)
   })
-  return {configure,reset,capture,toggleGrid() {
+  return {configure,seek,reset,capture,toggleGrid() {
     grid.visible = !grid.visible
     invalidate()
     return grid.visible
