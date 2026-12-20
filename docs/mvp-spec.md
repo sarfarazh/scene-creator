@@ -35,11 +35,12 @@ On a phone, start with the camera preview and show one large view at a time. A l
 | Surface | Behavior |
 |---|---|
 | Director view | Reuse orbit, pan, zoom and reset for inspection. Show camera body, frustum, subject markers and movement path. Display focus target and distance when relevant. |
+| Place the camera | Explore scene shows frame lines for the current lens. **Put camera here** turns that viewpoint into a custom shot with the same framing. **Start from my shot** moves the observer to the shot camera for adjustment. Keyboard: W A S D walks, Q E lowers and raises. No numeric controls. |
 | Camera preview | Render the exact export aspect ratio from the shot camera. Fit with surrounding empty space when needed. Keep controls, technical labels and guides outside the exported image. |
 | Shot library | Offer all 13 techniques. Explain unavailable options in plain language and point to a compatible subject or arrangement. |
 | Shot strip | Show ordered cards with thumbnails, durations, technique names and a playhead. Support select, duplicate, reorder, delete and insert. Keep at least one shot. Show current time and total duration. |
 
-Orbiting or resetting the director view, resizing the browser or hiding the grid must leave the shot camera unchanged. Support keyboard access, visible focus and text labels for essential controls. Provide named subject selectors as an alternative to 3D picking.
+Orbiting or resetting the director view, resizing the browser or hiding the grid must leave the shot camera unchanged. Only **Put camera here** copies the observer viewpoint into a shot. Support keyboard access, visible focus and text labels for essential controls. Provide named subject selectors as an alternative to 3D picking.
 
 ## 3. Real-world staging
 

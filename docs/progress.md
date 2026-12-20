@@ -8,6 +8,8 @@
 
 **Hosting fault, not seen on recheck** — On 21 Dec, 01:18–01:20 IST, the live site returned intermittent HTTP 500 (“Error - Request ID: …”): 12 of 100 requests, then 3 of 30. Netlify’s status page showed no incident and the cause is unknown. Two later samples of 100 requests (01:22 and 01:23) all succeeded. If it returns, send Netlify support the request ID.
 
+**Built, not deployed: v1.3.0** — **Put camera here** in Explore scene, at the creator’s request (21 Dec). This replaces the earlier advice against free camera placement. Frame lines show the current lens; the placed angle becomes **Your angle** and can push in. Added **Start from my shot** and W A S D / Q E walking on desktop. Not yet tried by touch on a physical phone, where the Explore view is small. A placed camera can sit inside the car or a person; the preview shows it.
+
 **Next check** — Give the first-time tester the live app and ask for the angle they described (from behind one person’s shoulder). Do not explain how. Note whether they find **Look past someone**, whether **Whose shoulder?** makes sense and whether they expect dragging in **Explore scene** to change the export. Then ask them to show the case, compare 35 and 85 mm on **Isolate someone**, and say what **Inside the car** shows. Record device, browser and first point of friction.
 
 **Limits** — One shot at a time and no project persistence. MP4 requires local H.264 encoding. No physical phone has been tested for v1.2.x.
@@ -18,6 +20,7 @@
 
 | Date | Contributor | Release | Change and verification |
 |---|---|---|---|
+| 2026-12-21 | Claude | Stage 3 · v1.3.0 (local) | Added camera placement from Explore scene. 20 tests passed, including frame lines matching the shot. In desktop Chrome: walked, placed, changed lens, exported PNG and MP4, checked 360 × 640 and 740 × 360 layouts. Awaiting creator approval to deploy. |
 | 2026-12-21 | Claude | [Stage 3 · v1.2.2](https://github.com/sarfarazh/scene-creator/commit/1894d0c) | A failed load of the MP4 module now says so, notes that PNG still works and that reloading resets the shot. Before, it blamed H.264 support. Forced the failure locally and confirmed PNG export; 17 tests passed. Live: published, 1 s MP4 rendered in desktop Chrome, 100 of 100 requests succeeded. |
 | 2026-12-21 | Claude | [Stage 3 · v1.2.1](https://github.com/sarfarazh/scene-creator/commit/26f2f1b) | Finished the release check. The shoulder push-in shrank the foreground shoulder to as little as 34% of its starting area; it now stays in frame for both people, both ratios and both lenses. Export header names the shoulder. 17 tests passed. In desktop Chrome at 360 px: no horizontal overflow, street-scene explanations shown, portrait PNGs and a 1 s MP4 rendered locally. Live: v1.2.1 published, portrait PNG rendered, 35/85 mm compared, no console errors. |
 | 2026-12-21 | Codex | [Stage 3 · v1.2.0](https://github.com/sarfarazh/scene-creator/commit/9f4ddb8) | Added the visual shot picker, shoulder reversals, Street encounter and lens comparison. Renamed the views to Shot preview and Explore scene. The person being looked at follows from **Whose shoulder?**, so there is no second selector. Fixed a lens-comparison height error, narrow-screen overflow and a building blocking Explore scene. |

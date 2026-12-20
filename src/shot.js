@@ -63,6 +63,40 @@ export const library = {
   detail: ['Show a detail','Insert shot',[85,50],'Fill the frame with the briefcase.'],
   eyes: ['Show the eyes','Extreme close-up',[100,85],'Get close enough to see the eyes.'],
 }
+// A director's own camera position. Lens choices keep the camera where it was placed.
+export const customLenses = [35,24,50,85,135]
+export const lensFov = (mm,portrait) => MathUtils.radToDeg(2*Math.atan((portrait ? 36 : 20.25)/(2*mm)))
+
+// Ceiling and near-side buildings drop away once the camera is outside them.
+export function showSet(camera,{x,y}) {
+  for (const [layer,visible] of [[1,y<3],[3,x>=-7],[4,x<=7]]) camera.layers[visible ? 'enable' : 'disable'](layer)
+}
+
+// Viewfinder frame lines: the observer's field of view and the share of it the shot covers.
+export function finder(shotFov,outputAspect,width,height,observerFov) {
+  const half = degrees => Math.tan(MathUtils.degToRad(degrees/2))
+  const shot = half(shotFov), stage = width/height
+  const view = Math.max(half(observerFov),shot/0.86,shot*outputAspect/(0.86*stage))
+  return {fov:MathUtils.radToDeg(2*Math.atan(view)),height:shot/view,width:shot*outputAspect/(view*stage)}
+}
+
+export function angleName(from,to) {
+  const pitch = MathUtils.radToDeg(Math.atan2(from.y-to.y,Math.hypot(from.x-to.x,from.z-to.z)))
+  if (pitch>70) return 'Top-down'
+  if (from.y>2.2) return 'High angle'
+  return from.y<1.1 ? 'Low angle' : 'Eye level'
+}
+
+// Walking keys: left/right and forward stay level, whatever the camera's tilt.
+export const walkKeys = {KeyW:[0,0,1],KeyS:[0,0,-1],KeyA:[-1,0,0],KeyD:[1,0,0],KeyQ:[0,-1,0],KeyE:[0,1,0]}
+export function walkStep(camera,codes,metres) {
+  const [x,y,z] = codes.reduce((sum,code) => sum.map((v,i) => v+walkKeys[code][i]),[0,0,0])
+  camera.updateMatrixWorld()
+  const right = new Vector3().setFromMatrixColumn(camera.matrixWorld,0)
+  const forward = new Vector3(0,1,0).cross(right)
+  return right.multiplyScalar(x).addScaledVector(forward,z).setY(y).normalize().multiplyScalar(metres)
+}
+
 export const canMove = id => !['above','car'].includes(id)
 export const available = (id,street) => !street || !['detail','car'].includes(id)
 
@@ -76,12 +110,21 @@ export function composeShot(camera,s,index=0) {
   if (!kind || (kind==='push' && mm===35)) return originalShot(camera,s,index)
   camera.aspect = s.width/s.height
   const sensor = p ? 36 : 20.25
-  camera.fov = MathUtils.radToDeg(2*Math.atan(sensor/(2*mm)))
+  camera.fov = lensFov(mm,p)
   const t = moving ? MathUtils.smoothstep(index,0,s.frames-1) : 0
   const {x,z,side} = targets[subject] || targets.orange
   const pos = camera.position
   let aim = [x,1.32,z]
   switch (kind) {
+    case 'custom': {
+      const {from,to} = s.view
+      pos.fromArray(from)
+      showSet(camera,pos)
+      const move = new Vector3().fromArray(to).sub(pos).multiplyScalar(0.3*t)
+      pos.add(move)
+      aim = [to[0]+move.x,to[1]+move.y,to[2]+move.z]
+      break
+    }
     case 'push':
     case 'wide': {
       const f = kind==='push' ? t : 0

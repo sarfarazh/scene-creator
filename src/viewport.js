@@ -3,7 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { createScene } from './scene.js'
 import { group, box, tube, lit } from './shapes.js'
 
-import { composeShot } from './shot.js'
+import { composeShot, finder, lensFov, showSet, angleName, walkStep } from './shot.js'
 
 // Both camera positions and the cast must fit inside the shorter viewport axis.
 export function resetObserver(camera, target) {
@@ -63,11 +63,14 @@ export function viewport(canvas, stage, onError) {
   const observer = new T.PerspectiveCamera(48,1,0.08,110)
   observer.layers.enable(2)
   const orbit = new OrbitControls(observer,canvas)
-  orbit.minDistance = 1.4
-  orbit.maxDistance = 22
-  orbit.maxPolarAngle = Math.PI*0.49
+  orbit.minDistance = 0.3
+  orbit.maxDistance = 30
+  orbit.maxPolarAngle = Math.PI*0.65
+  // A small stage would otherwise spin the camera half a turn in one short swipe.
+  orbit.rotateSpeed = 0.5
   const frame = canvas.parentElement
   const inset = document.querySelector('#inset')
+  const lines = document.querySelector('#finder')
   let director = false
   let busy = false
   let settings
@@ -94,10 +97,14 @@ export function viewport(canvas, stage, onError) {
     const px = Math.round(width*scale), py = Math.round(height*scale)
     if (canvas.width !== px || canvas.height !== py) renderer.setSize(px,py,false)
     fitObserver(observer,w/h)
-    for (const side of [-1,1]) {
-      const layer = side===-1 ? 3 : 4
-      if (observer.position.x*side>7) observer.layers.disable(layer)
-      else observer.layers.enable(layer)
+    showSet(observer,observer.position)
+    if (director) {
+      const view = finder(lensFov(settings.mm,settings.portrait),aspect,w,h,observer.fov)
+      observer.fov = view.fov
+      observer.updateProjectionMatrix()
+      lines.style.width = view.width*100+'%'
+      lines.style.height = view.height*100+'%'
+      lines.firstElementChild.textContent = angleName(observer.position,orbit.target)+' · '+settings.mm+' mm'
     }
     if (insetDirty) {
       const distance = composeShot(shot,settings,frameIndex)
@@ -121,6 +128,8 @@ export function viewport(canvas, stage, onError) {
       insetDirty = false
     }
     helpers.visible = director
+    // Never draw the camera marker over the view from the camera's own position.
+    helpers.children[0].visible = observer.position.distanceTo(shot.position)>0.7
     renderer.render(scene,director ? observer : shot)
   }
   function invalidate() {
@@ -145,6 +154,7 @@ export function viewport(canvas, stage, onError) {
     settings = next
     canvas.setAttribute('aria-label',director ? 'Orbit around the set' : 'Shot preview')
     inset.hidden = !director
+    lines.hidden = !director
     path.visible = settings.moving
     if (director && path.visible) {
       composeShot(shot,settings,0)
@@ -182,8 +192,33 @@ export function viewport(canvas, stage, onError) {
     }
   }
 
+  // Stand where the current shot's camera is, ready to adjust it.
+  function match() {
+    const camera = shot.clone()
+    const distance = composeShot(camera,settings,frameIndex)
+    observer.position.copy(camera.position)
+    camera.getWorldDirection(orbit.target).multiplyScalar(distance).add(camera.position)
+    orbit.update()
+    invalidate()
+  }
+  function walk(codes,metres) {
+    const step = walkStep(observer,codes,metres)
+    step.y = Math.max(step.y,0.1-observer.position.y)
+    observer.position.add(step)
+    orbit.target.add(step)
+    orbit.update()
+  }
+  const place = () => ({from:observer.position.toArray(),to:orbit.target.toArray()})
+
   reset()
-  orbit.addEventListener('change',invalidate)
+  orbit.addEventListener('change',() => {
+    // The camera can get down low, but never under the floor.
+    if (observer.position.y<0.1) {
+      observer.position.y = 0.1
+      observer.lookAt(orbit.target)
+    }
+    invalidate()
+  })
   new ResizeObserver(() => seek(frameIndex)).observe(stage)
   canvas.addEventListener('webglcontextlost',()=>onError('Graphics paused. Waiting for the device to restore the view.'))
   canvas.addEventListener('webglcontextrestored',()=>{
@@ -206,7 +241,7 @@ export function viewport(canvas, stage, onError) {
       draw()
     }
   }
-  return {configure,seek,reset,capture,thumbnails,toggleGrid() {
+  return {configure,seek,reset,match,place,walk,capture,thumbnails,toggleGrid() {
     grid.visible = !grid.visible
     invalidate()
     return grid.visible

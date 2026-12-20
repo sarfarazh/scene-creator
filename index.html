@@ -45,13 +45,18 @@
       <button id="zoom" aria-label="Expand view" title="Expand view"><svg><use href="#expand"/></svg></button>
     </div>
     <div id="stage">
-      <div id="frame"><canvas aria-label="Handoff camera preview"></canvas></div>
+      <div id="frame"><canvas aria-label="Handoff camera preview"></canvas><div id="finder" hidden><span></span></div></div>
       <canvas id="inset" aria-label="Shot camera preview" hidden></canvas>
       <p id="failure" role="alert" hidden></p>
     </div>
 
     <section class="transport" aria-label="Playback">
       <p id="playHint" aria-live="polite"></p>
+      <div id="placeBar" hidden>
+        <button id="match" class="secondary">Start from my shot</button>
+        <button id="place" class="primary"><svg><use href="#cam"/></svg>Put camera here</button>
+        <span class="keys">W A S D walk · Q E height</span>
+      </div>
       <div class="controls">
         <button id="previous" title="Previous frame" aria-label="Previous frame"><svg><use href="#step"/></svg></button>
         <button id="play" class="primary" aria-label="Play" title="Play" aria-describedby="playHint"><svg><use href="#playIcon"/></svg></button>
@@ -90,10 +95,10 @@
   </dialog>
   <dialog id="guide" aria-labelledby="guideTitle">
     <button class="close" aria-label="Close"><svg><use href="#close"/></svg></button>
-    <small>Scene Creator · Stage 3 · v1.2.2</small>
+    <small>Scene Creator · Stage 3 · v1.3.0</small>
     <h2 id="guideTitle">Frame your shot</h2>
     <p><b>Shot preview</b> shows what your audience sees. Tap the shot name below to choose a view. Try <b>Look past someone</b> and choose whose shoulder to look over. The other person is your subject.</p>
-    <p><b>Explore scene</b> lets you look around without changing the shot. Drag to orbit, pinch to zoom and use two fingers to pan. The small preview shows your export.</p>
+    <p><b>Explore scene</b> is your viewfinder. Drag to orbit, pinch to walk closer and use two fingers to slide. The frame shows what the current lens would capture. Your shot changes only when you tap <b>Put camera here</b>. <b>Start from my shot</b> takes you to the camera so you can adjust it. On a keyboard, <b>W A S D</b> walks and <b>Q E</b> lowers or raises you.</p>
     <p><b>Movement</b> controls the camera. Both people stay still. Drag the timeline or step through frames to choose a still.</p>
     <p><b>Lens</b> uses a 36 mm sensor long edge. Try 35 and 85 mm on Isolate someone. The camera backs up to keep the person the same size while the background appears larger.</p>
     <p><b>Export</b> always uses Shot preview. Keep this page open while rendering. All processing stays on your device.</p>

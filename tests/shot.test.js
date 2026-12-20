@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Group, PerspectiveCamera, Vector3 } from 'three'
 import { resetObserver, fitObserver } from '../src/viewport.js'
-import { frameSettings, composeShot, frameAtTime, retime } from '../src/shot.js'
+import { frameSettings, composeShot, frameAtTime, retime, finder, showSet, customLenses, walkStep } from '../src/shot.js'
 import { actor } from '../src/actors.js'
 import { briefcase } from '../src/car.js'
 
@@ -88,4 +88,56 @@ test('playback skips late display frames and retiming preserves endpoints', () =
   assert.equal(frameAtTime(60,3000,120),119)
   assert.equal(retime(119,120,24),23)
   assert.equal(retime(0,24,240),0)
+})
+
+test('A placed camera matches its frame lines and pushes straight ahead', () => {
+  const view = {from:[2.5,1.6,1.2], to:[-1.29,1.3,0.53]}
+  for (const portrait of [false,true]) for (const mm of customLenses) {
+    const take = {...frameSettings(portrait,'view'), kind:'custom', mm, view, moving:true}
+    const shot = new PerspectiveCamera()
+    composeShot(shot,take)
+    assert.deepEqual(shot.position.toArray(),view.from)
+    for (const [width,height] of [[332,170],[1400,400]]) {
+      const lines = finder(shot.fov,take.width/take.height,width,height,48)
+      assert.ok(lines.width<=0.8601 && lines.height<=0.8601)
+      const observer = new PerspectiveCamera(lines.fov,width/height)
+      observer.position.fromArray(view.from)
+      observer.lookAt(...view.to)
+      observer.updateMatrixWorld()
+      const inShot = new Vector3(-1,1,0).project(shot)
+      const inFinder = new Vector3(-1,1,0).project(observer)
+      assert.ok(Math.abs(inFinder.x/lines.width-inShot.x)<1e-6)
+      assert.ok(Math.abs(inFinder.y/lines.height-inShot.y)<1e-6)
+    }
+    const facing = shot.quaternion.clone()
+    const start = shot.position.distanceTo(new Vector3(...view.to))
+    composeShot(shot,take,119)
+    assert.ok(shot.quaternion.angleTo(facing)<1e-6)
+    assert.ok(Math.abs(shot.position.distanceTo(new Vector3(...view.from))-0.3*start)<1e-6)
+  }
+})
+
+test('The ceiling and near buildings drop away only from outside them', () => {
+  const camera = new PerspectiveCamera()
+  showSet(camera,{x:0,y:1.6})
+  assert.deepEqual([1,3,4].map(n=>Boolean(camera.layers.mask & 1<<n)),[true,true,true])
+  showSet(camera,{x:9,y:6})
+  assert.deepEqual([1,3,4].map(n=>Boolean(camera.layers.mask & 1<<n)),[false,true,false])
+})
+
+test('Walking keys stay level and follow the direction the camera faces', () => {
+  const camera = new PerspectiveCamera()
+  camera.position.set(4,3,0)
+  camera.lookAt(0,1,0)
+  const near = (codes,expected) => assert.ok(walkStep(camera,codes,1).distanceTo(new Vector3(...expected))<1e-9,codes.join())
+  near(['KeyW'],[-1,0,0])
+  near(['KeyS'],[1,0,0])
+  near(['KeyA'],[0,0,1])
+  near(['KeyD'],[0,0,-1])
+  near(['KeyE'],[0,1,0])
+  near(['KeyW','KeyS'],[0,0,0])
+  camera.position.set(0,6,0)
+  camera.up.set(0,0,-1)
+  camera.lookAt(0,0,0)
+  near(['KeyW'],[0,0,-1])
 })

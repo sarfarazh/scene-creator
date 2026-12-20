@@ -1,5 +1,5 @@
 import { viewport } from './viewport.js'
-import { library, available, canMove, FPS, frameAtTime, frameSettings, retime } from './shot.js'
+import { library, available, canMove, customLenses, walkKeys, FPS, frameAtTime, frameSettings, retime } from './shot.js'
 import { createExporter } from './export.js'
 
 const $ = selector => document.querySelector(selector)
@@ -10,12 +10,20 @@ let portrait = matchMedia('(max-width: 600px) and (orientation: portrait)').matc
 let view, settings, animation
 let frame = 0
 let kind = 'push', person = 'orange'
+let angle   // the camera position the director last chose in Explore scene
 const scene = $('#scene'), lens = $('#lens'), move = $('#move')
-const names = {orange:'Orange jacket',teal:'Teal jacket',case:'Briefcase',wide:'Both people'}
+const names = {orange:'Orange jacket',teal:'Teal jacket',case:'Briefcase',wide:'Both people',view:'Set by you'}
 const other = id => id==='orange' ? 'teal' : 'orange'
 const street = () => scene.selectedIndex===1
 
+function entry(id) {
+  if (id!=='custom') return library[id]
+  const lenses = [angle.mm,...customLenses.filter(mm=>mm!==angle.mm)]
+  return ['Your angle','Camera you placed',lenses,'The position you chose in Explore scene.']
+}
+
 function roles(id) {
+  if (id==='custom') return ['view']
   if (id==='detail') return ['case']
   if (id==='wide' || id==='above') return ['wide']
   return id==='push' && !street() ? ['orange','teal','case'] : ['orange','teal']
@@ -23,7 +31,7 @@ function roles(id) {
 
 function setup(id) {
   kind = id
-  const [title,term,lenses] = library[id]
+  const [title,term,lenses] = entry(id)
   $('#shotName').textContent = title
   $('#shotTerm').textContent = term
   $('#role').textContent = id==='shoulder' ? 'Whose shoulder?' : 'Subject'
@@ -39,7 +47,7 @@ function setup(id) {
 
 function config(id,role,portrait,mm,moving) {
   const target = id==='shoulder' ? other(role) : role
-  return {...frameSettings(portrait,target,parseInt(duration.value,10)),kind:id,street:street(),mm,moving}
+  return {...frameSettings(portrait,target,parseInt(duration.value,10)),kind:id,street:street(),mm,moving,view:angle}
 }
 
 function describeShot() {
@@ -48,7 +56,7 @@ function describeShot() {
   let hint = moving ? 'Play moves the camera toward '+(key==='wide' ? 'both people' : who)+'. Both people stay still.'
     : 'Play runs the timer while the picture stays still.'
   if (kind==='shoulder') hint = 'Over the '+subject.value+' jacket toward the person in '+key+'. '+(moving ? 'Play moves closer.' : 'Play holds this view.')
-  if (director) hint = 'Drag to explore without changing your shot. The small preview shows your export. '+hint
+  if (kind==='custom') hint = moving ? 'Play moves the camera forward from where you put it.' : 'Your camera angle. Play holds this view.'
   if ($('#playHint').textContent!==hint) $('#playHint').textContent = hint
 }
 
@@ -64,7 +72,8 @@ function showLibrary() {
   const cards = $('#cards')
   cards.replaceChildren()
   const previews = []
-  for (const [id,[title,term,lenses,cue]] of Object.entries(library)) {
+  for (const id of [...(angle ? ['custom'] : []),...Object.keys(library)]) {
+    const [title,term,lenses,cue] = entry(id)
     const card = document.createElement('button')
     card.disabled = !available(id,street())
     card.setAttribute('aria-pressed',id===kind)
@@ -106,7 +115,11 @@ subject.onchange = () => {
   if (subject.value!=='case') person = subject.value
   restart()
 }
-move.onchange = lens.onchange = restart
+move.onchange = restart
+lens.onchange = () => {
+  if (kind==='custom') angle = {...angle,mm:Number(lens.value)}
+  restart()
+}
 
 function displayError(message) {
   pause()
@@ -173,6 +186,8 @@ function configure() {
   subject.disabled = subject.options.length===1
   move.disabled = !canMove(kind) || kind==='push'
   $('#tools').hidden = !director
+  $('#placeBar').hidden = !director
+  $('#playHint').hidden = director
 }
 
 try {
@@ -188,6 +203,38 @@ $('#director').onclick = () => { director = true; configure() }
 $('#wide').onclick = () => { portrait = false; configure() }
 $('#tall').onclick = () => { portrait = true; configure() }
 $('#home').onclick = () => view.reset()
+// Held keys walk the Explore camera. Physical key positions work on any keyboard layout.
+const held = new Set()
+let stride
+function walk(now,last) {
+  if (!director || !held.size || document.querySelector('dialog[open]')) {
+    held.clear()
+    stride = undefined
+    return
+  }
+  view.walk([...held],2.5*Math.min(now-last,50)/1000)
+  stride = requestAnimationFrame(next => walk(next,now))
+}
+document.addEventListener('keydown', event => {
+  if (!director || !walkKeys[event.code] || event.ctrlKey || event.metaKey || event.altKey) return
+  if (event.target.matches('select,textarea') || document.querySelector('dialog[open]')) return
+  event.preventDefault()
+  held.add(event.code)
+  const now = performance.now()
+  if (stride === undefined) walk(now,now-16)
+})
+document.addEventListener('keyup', event => held.delete(event.code))
+addEventListener('blur', () => held.clear())
+// Clicking into the scene hands the keyboard back from a dropdown.
+$('#stage').addEventListener('pointerdown', () => document.activeElement?.blur(), true)
+$('#match').onclick = () => view.match()
+$('#place').onclick = () => {
+  pause()
+  angle = {...view.place(),mm:settings.mm}
+  setup('custom')
+  director = false
+  restart()
+}
 $('#toggleGrid').onclick = event => event.currentTarget.setAttribute('aria-pressed',view.toggleGrid())
 $('#zoom').onclick = () => {
   const expanded = document.body.classList.toggle('expanded')
@@ -219,6 +266,6 @@ $('#info').onclick = () => { pause(); $('#guide').showModal() }
 $('#export').onclick = () => {
   pause()
   const who = (kind==='shoulder' ? 'Past '+names[subject.value]+' · ' : '')+names[settings.subject]
-  openExport(settings,frame,library[kind][0]+' · '+who+' · '+settings.mm+' mm')
+  openExport(settings,frame,[entry(kind)[0],kind==='custom' ? '' : who,settings.mm+' mm'].filter(Boolean).join(' · '))
 }
 for (const button of document.querySelectorAll('.close')) button.onclick = () => button.closest('dialog').close()
