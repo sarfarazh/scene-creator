@@ -6,6 +6,8 @@
 
 **Stage 3 of 7 · v1.2.1 · [Live](https://scene-creator.netlify.app/).** Nine framings (eight new or expanded plus Move closer), the Street encounter scene and lens comparison are live. Stage 1 is approved. Stages 2 and 3 are awaiting creator review on a physical phone. Stage 4 covers tracking and continuous moves and has not started.
 
+**Open hosting fault (21 Dec, 01:18–01:20 IST)** — The live site returned intermittent HTTP 500 (“Error - Request ID: …”) on the page, script, stylesheet and video module: 12 of 100 requests, then 3 of 30. Netlify’s status page showed no incident. Cause unknown. Good responses for the video module matched the local build. Confirm this has cleared before sending the tester the link.
+
 **Next check** — Give the first-time tester the live app and ask for the angle they described (from behind one person’s shoulder). Do not explain how. Note whether they find **Look past someone**, whether **Whose shoulder?** makes sense and whether they expect dragging in **Explore scene** to change the export. Then ask them to show the case, compare 35 and 85 mm on **Isolate someone**, and say what **Inside the car** shows. Record device, browser and first point of friction.
 
 **Limits** — One shot at a time and no project persistence. MP4 requires local H.264 encoding. No physical phone has been tested for v1.2.x.
