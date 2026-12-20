@@ -53,15 +53,17 @@ dialog img { user-select:auto }
 #failure { position:relative; text-align:center; background:#202127; padding:18px }
 
 .lensLabel { color:#ddd6ed }
-.transport,.controls,footer,.settings,.file,.downloads { display:flex; align-items:center }
-.transport { justify-self:center; width:min(100%,1050px); gap:16px; padding:14px 0 10px; min-width:0 }
+.controls,footer,.settings,.file,.downloads { display:flex; align-items:center }
+.transport { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; justify-self:center; width:min(100%,1050px); column-gap:16px; padding:14px 0 10px; min-width:0 }
+#playHint { grid-column:1/-1; margin:0 0 8px; font-size:14px; line-height:1.4; text-align:center; text-wrap:balance; color:#d9d7e5 }
+#playHint:empty { display:none }
 .controls { gap:4px }
 #previous svg { transform:rotate(180deg) }
 #play { padding:0; border-radius:50% }
 .controls button:disabled { opacity:.35 }
 .clock { font:13px ui-monospace,Consolas,monospace; font-variant-numeric:tabular-nums; text-align:right; min-width:68px }
 #count { font-size:11px; display:block; color:#aaaabb; margin-top:3px }
-#timeline { min-width:0; flex:1; height:44px; cursor:pointer; margin:0; appearance:none; touch-action:none;
+#timeline { min-width:0; width:100%; height:44px; cursor:pointer; margin:0; appearance:none; touch-action:none;
   background:linear-gradient(to right,var(--accent) var(--played,0%),#41424e var(--played,0%)) center / 100% 5px no-repeat }
 #timeline::-webkit-slider-thumb { appearance:none; height:16px; width:16px; border-radius:50%; background:#d3c3ff; box-shadow:0 0 0 4px #b9a2ff26 }
 #timeline::-moz-range-thumb { height:16px; width:16px; border-radius:50%; background:#d3c3ff }
@@ -71,6 +73,12 @@ footer { justify-content:center; gap:36px; padding-top:10px; padding-bottom:calc
 select { background:#25262e; color:#f6f4fb; font:550 14px system-ui; border:1px solid #ffffff19; border-radius:9px; min-height:44px; padding:0 10px; cursor:pointer; min-width:0; width:100% }
 select:disabled { opacity:.68 }
 select:focus-visible,#timeline:focus-visible { outline:2px solid var(--accent); outline-offset:2px }
+.shotPicker { position:relative; min-width:0; width:148px }
+.shotPicker select { display:block }
+.shotLabel { position:absolute; inset:1px; display:grid; align-content:center; padding:0 12px; pointer-events:none; background:#25262e; border-radius:8px; color:#f6f4fb; font:550 14px/1.3 system-ui }
+.shotLabel:has(#shotName:empty) { display:none }
+.shotLabel svg { position:absolute; right:5px; top:50%; transform:translateY(-50%); width:14px; height:14px }
+#shotTerm { font-size:12px; font-weight:400; color:#c0bbd3 }
 footer .switch { margin-top:17px }
 footer .switch button { font-variant-numeric:tabular-nums; padding:0 15px }
 #choices { display:grid; gap:9px }
@@ -108,13 +116,17 @@ body.expanded:has(#nl-badge-frame) main { padding-bottom:max(56px,env(safe-area-
   .switch button { flex:1 }
   main { padding:0 14px }
   .meta { height:46px; gap:9px; font-size:11px }
-  .transport { gap:8px; padding:12px 0 6px }
+  .transport { column-gap:8px; padding:12px 0 6px }
+  #playHint { font-size:13px; margin-bottom:6px }
   .controls { gap:0 }
   .clock { min-width:58px; font-size:12px }
   .clock #count { font-size:10px }
   footer,body:has(#nl-badge-frame) footer { display:block; padding:8px 12px calc(10px + env(safe-area-inset-bottom)) }
   .settings { display:grid; grid-template-columns:1fr 1fr .64fr; gap:6px }
   .settings label { gap:3px }
+  .shotPicker { width:100% }
+  .shotLabel { padding:0 6px; font-size:13px }
+  #shotTerm { font-size:11px }
   select { padding:0 3px; font-size:13px }
   footer .switch { margin:8px 0 0; width:100% }
   body:has(#nl-badge-frame) footer .switch { width:min(195px,calc(100vw - 210px)); min-width:134px }
@@ -138,11 +150,14 @@ body.expanded:has(#nl-badge-frame) main { padding-bottom:max(56px,env(safe-area-
   #export { padding:0 10px }
   main { padding-left:max(14px,env(safe-area-inset-left)) }
   .meta { height:44px }
-  .transport { padding:6px 0 1px; gap:6px }
+  .transport { padding:9px 0 1px; column-gap:6px }
+  #playHint { font-size:12px; margin-bottom:2px }
   footer,body:has(#nl-badge-frame) footer { display:block; padding:4px max(8px,env(safe-area-inset-right)) 8px 8px; overflow:auto }
   body:has(#nl-badge-frame) footer { padding-bottom:65px }
   .settings { display:grid; grid-template-columns:minmax(0,1fr); gap:4px }
   .settings label { grid-template-columns:55px 1fr; align-items:center; gap:2px }
+  .shotPicker { width:100% }
+  .shotLabel { padding:0 6px; font-size:13px }
   select { padding:0; font-size:13px }
   footer .switch, body:has(#nl-badge-frame) footer .switch { margin-top:5px; width:100% }
   footer .switch button { flex:1; padding:0 3px }

@@ -50,9 +50,10 @@
     </div>
 
     <section class="transport" aria-label="Playback">
+      <p id="playHint" aria-live="polite"></p>
       <div class="controls">
         <button id="previous" title="Previous frame" aria-label="Previous frame"><svg><use href="#step"/></svg></button>
-        <button id="play" class="primary" aria-label="Play" title="Play"><svg><use href="#playIcon"/></svg></button>
+        <button id="play" class="primary" aria-label="Play" title="Play" aria-describedby="playHint"><svg><use href="#playIcon"/></svg></button>
         <button id="next" title="Next frame" aria-label="Next frame"><svg><use href="#step"/></svg></button>
       </div>
       <input id="timeline" type="range" min="0" max="119" value="0" step="1" aria-label="Shot frame">
@@ -62,17 +63,23 @@
   <footer>
     <div class="settings">
       <label>Shot
-        <select id="motion" aria-label="Shot">
-          <option value="push">Push-in</option>
-          <option value="wide">Wide two-shot</option>
-        </select>
+        <span class="shotPicker">
+          <select id="motion" aria-label="Shot">
+            <option value="push" data-term="Push-in">Move closer</option>
+            <option value="wide" data-term="Wide two-shot">Show both</option>
+          </select>
+          <span class="shotLabel" aria-hidden="true">
+            <span id="shotName"></span><span id="shotTerm"></span>
+            <svg viewBox="0 0 16 16"><path d="m4 6 4 4 4-4"/></svg>
+          </span>
+        </span>
       </label>
       <label>Subject
         <select id="subject" aria-label="Subject">
           <option value="orange">Orange jacket</option>
           <option value="teal">Teal jacket</option>
           <option value="case">Briefcase</option>
-          <option value="wide" hidden>Both actors</option>
+          <option value="wide" hidden>Both people</option>
         </select>
       </label>
       <label>Duration
@@ -90,9 +97,10 @@
   </footer>
   <dialog id="guide" aria-labelledby="guideTitle">
     <button class="close" aria-label="Close"><svg><use href="#close"/></svg></button>
-    <small>Scene Creator · Stage 2 · v1.1.0</small>
+    <small>Scene Creator · Stage 2 · v1.1.1</small>
     <h2 id="guideTitle">The handoff</h2>
-    <p><b>Push-in</b> starts wide and moves toward your subject with a fixed 35 mm lens. Choose <b>Wide two-shot</b> to hold the original framing.</p>
+    <p><b>Move closer</b> (Push-in) starts with both people in view. The camera moves toward your subject with a fixed 35 mm lens. Both people stay still.</p>
+    <p><b>Show both</b> (Wide two-shot) keeps the camera still too. The timer runs while the picture stays the same.</p>
     <p><b>Play</b> or drag the timeline to preview the shot. Use the step buttons to move one frame at a time. A new subject restarts the shot.</p>
     <p><b>Director</b> shows the camera and its path. Drag to orbit, pinch to zoom and use two fingers to pan. With a mouse, scroll to zoom and right-drag to pan.</p>
     <p><b>Export</b> always uses the Camera view. Keep this page open while rendering. All processing stays on your device.</p>

@@ -11,6 +11,28 @@ let view, settings, animation
 let frame = 0
 let lastSubject = subject.value
 
+// Include the camera term in the native picker and keep the short name for the closed control.
+for (const option of motion.options) {
+  option.label = option.text + ' (' + option.dataset.term + ')'
+}
+const subjectNames = {
+  orange: 'the person in orange',
+  teal: 'the person in teal',
+  case: 'the briefcase',
+}
+
+function describeShot() {
+  const shot = motion.selectedOptions[0]
+  $('#shotName').textContent = shot.text
+  $('#shotTerm').textContent = shot.dataset.term
+  const { subject, seconds } = settings
+  const hint = subject === 'wide'
+    ? `Play runs the timer for ${seconds} ${seconds === 1 ? 'second' : 'seconds'}. The picture stays still.`
+    : `Play moves the camera toward ${subjectNames[subject]}. Both people stay still.`
+  const playHint = $('#playHint')
+  if (playHint.textContent !== hint) playHint.textContent = hint
+}
+
 function displayError(message) {
   pause()
   $('#failure').textContent = message
@@ -66,6 +88,7 @@ function configure() {
   subject.disabled = wide
   subject.value = wide ? 'wide' : lastSubject
   settings = frameSettings(portrait,subject.value,parseInt(duration.value,10))
+  describeShot()
   timeline.max = settings.frames-1
   view.configure(director,settings,frame)
   seek(frame)
@@ -127,6 +150,6 @@ document.addEventListener('keydown', event => {
 $('#info').onclick = () => { pause(); $('#guide').showModal() }
 $('#export').onclick = () => {
   pause()
-  openExport(settings,frame,motion.selectedOptions[0].text+' · '+subject.selectedOptions[0].text)
+  openExport(settings,frame,motion.selectedOptions[0].label+' · '+subject.selectedOptions[0].text)
 }
 for (const button of document.querySelectorAll('.close')) button.onclick = () => button.closest('dialog').close()
