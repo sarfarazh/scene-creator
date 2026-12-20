@@ -4,16 +4,20 @@
 
 ## Current status
 
-**Stage 2 of 7 · v1.1.1 · [Live on Netlify](https://app.netlify.com/projects/scene-creator/deploys/6b282b2261615029b47bbdc7).** Stage 1 is approved. Stage 2 is awaiting creator review on a physical phone. Stage 3 covers the visual shot library and lens comparisons.
+**Stage 3 of 7 · v1.2.1 · [Live](https://scene-creator.netlify.app/).** Nine framings (eight new or expanded plus Move closer), the Street encounter scene and lens comparison are live. Stage 1 is approved. Stages 2 and 3 are awaiting creator review on a physical phone. Stage 4 covers tracking and continuous moves and has not started.
 
-**Next check** — Ask a first-time phone user what they expect Play to do for each shot and whether dragging in Director will change the export. Compare their answers with what they see. For Move closer, play five seconds, scrub to the middle and export the current PNG, both endpoints and the MP4. Reopen the clip and compare the endpoints. Cancel a second render and check that the paused frame is preserved. Record the device, browser and result here.
+**Next check** — Give the first-time tester the live app and ask for the angle they described (from behind one person’s shoulder). Do not explain how. Note whether they find **Look past someone**, whether **Whose shoulder?** makes sense and whether they expect dragging in **Explore scene** to change the export. Then ask them to show the case, compare 35 and 85 mm on **Isolate someone**, and say what **Inside the car** shows. Record device, browser and first point of friction.
 
-**Limits** — One Handoff scene and one shot at a time. MP4 requires local H.264 encoding. Stills remain available when encoding fails. No project persistence.
+**Limits** — One shot at a time and no project persistence. MP4 requires local H.264 encoding. No physical phone has been tested for v1.2.x.
+
+**Carried forward** — **Inside the car** shows a dashboard edge and one pillar and may not read as a windshield. The export header for shoulder shots is wordy (“Past Teal jacket · Orange jacket”).
 
 ## Short log
 
 | Date | Contributor | Release | Change and verification |
 |---|---|---|---|
+| 2026-12-21 | Claude | [Stage 3 · v1.2.1](https://github.com/sarfarazh/scene-creator/commit/26f2f1b) | Finished the release check. The shoulder push-in shrank the foreground shoulder to as little as 34% of its starting area; it now stays in frame for both people, both ratios and both lenses. Export header names the shoulder. 17 tests passed. In desktop Chrome at 360 px: no horizontal overflow, street-scene explanations shown, portrait PNGs and a 1 s MP4 rendered locally. Live: v1.2.1 published, portrait PNG rendered, 35/85 mm compared, no console errors. |
+| 2026-12-21 | Codex | [Stage 3 · v1.2.0](https://github.com/sarfarazh/scene-creator/commit/9f4ddb8) | Added the visual shot picker, shoulder reversals, Street encounter and lens comparison. Renamed the views to Shot preview and Explore scene. The person being looked at follows from **Whose shoulder?**, so there is no second selector. Fixed a lens-comparison height error, narrow-screen overflow and a building blocking Explore scene. |
 | 2026-12-21 | Codex | Stage 2 · Recording review | Both clips show a laptop with the earlier interface. The timeline advances on the intentionally static Wide two-shot. The tester tried to frame an over-the-shoulder shot by orbiting in Director while the camera preview stayed fixed. Retest the new Play hints and check whether users can find the planned Stage 3 shoulder framing. |
 | 2026-12-21 | Codex | [Stage 2 · v1.1.1](https://github.com/sarfarazh/scene-creator/commit/58aa9da) | Added Move closer (Push-in), Show both (Wide two-shot) and a Play hint that follows the subject or duration. All 10 tests passed. Verified the live camera move (120 frames) and still view (24 frames) in desktop Chrome at 360 × 780. The original report remained open at release. |
 | 2026-12-21 | Codex | Stage 2 · Open feedback | A first-time tester reported no movement after Play. The live default push-in moved from frame 1 to 120 in desktop Chrome at 360 × 780. Confirm the selected shot, whether the counter and picture changed, and what motion the tester expected. Device and browser unknown. |
