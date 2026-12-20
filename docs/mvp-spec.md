@@ -36,6 +36,7 @@ On a phone, start with the camera preview and show one large view at a time. A l
 |---|---|
 | Director view | Reuse orbit, pan, zoom and reset for inspection. Show camera body, frustum, subject markers and movement path. Display focus target and distance when relevant. |
 | Place the camera | Explore scene shows frame lines for the current lens. **Put camera here** turns that viewpoint into a custom shot with the same framing. **Start from my shot** moves the observer to the shot camera for adjustment. Keyboard: W A S D walks, Q E lowers and raises. No numeric controls. |
+| Undo | A button and Ctrl/Cmd+Z step back through shot changes and Explore camera moves. Camera moves in quick succession count as one step. Switching views and playback are not steps. No redo. |
 | Camera preview | Render the exact export aspect ratio from the shot camera. Fit with surrounding empty space when needed. Keep controls, technical labels and guides outside the exported image. |
 | Shot library | Offer all 13 techniques. Explain unavailable options in plain language and point to a compatible subject or arrangement. |
 | Shot strip | Show ordered cards with thumbnails, durations, technique names and a playhead. Support select, duplicate, reorder, delete and insert. Keep at least one shot. Show current time and total duration. |

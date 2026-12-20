@@ -1,6 +1,7 @@
 import { viewport } from './viewport.js'
 import { library, available, canMove, customLenses, walkKeys, FPS, frameAtTime, frameSettings, retime } from './shot.js'
 import { createExporter } from './export.js'
+import { createHistory } from './history.js'
 
 const $ = selector => document.querySelector(selector)
 const subject = $('#subject'), duration = $('#duration')
@@ -63,6 +64,35 @@ function describeShot() {
 function restart() {
   pause()
   frame = 0
+  configure()
+  commit()
+}
+
+// Everything Undo can bring back.
+let past
+const snapshot = () => ({director,portrait,kind,person,angle,scene:scene.selectedIndex,subject:subject.value,
+  lens:kind==='custom' ? null : lens.selectedIndex,move:move.selectedIndex,duration:duration.value,pose:view.place()})
+
+function commit(moved=false) {
+  if (!past) return
+  past.commit(snapshot(),moved,performance.now())
+  $('#undo').disabled = !past.size
+}
+
+function undo() {
+  commit()
+  const state = past?.undo()
+  if (!state) return
+  pause()
+  ;({director,portrait,kind,person,angle} = state)
+  scene.selectedIndex = state.scene
+  setup(kind)
+  subject.value = state.subject
+  if (kind!=='custom') lens.selectedIndex = state.lens
+  move.selectedIndex = state.move
+  duration.value = state.duration
+  frame = Math.min(frame,parseInt(state.duration,10)*FPS-1)
+  view.stand(state.pose)
   configure()
 }
 
@@ -188,28 +218,43 @@ function configure() {
   $('#tools').hidden = !director
   $('#placeBar').hidden = !director
   $('#playHint').hidden = director
+  $('#legend').hidden = !director
+  $('#undo').disabled = !past?.size
 }
 
 try {
-  view = viewport($('#frame canvas'),$('#stage'),displayError)
+  view = viewport($('#frame canvas'),$('#stage'),displayError,() => commit(true))
   configure()
+  past = createHistory(snapshot())
 } catch(error) {
   console.error(error)
   displayError('Unable to start the 3D view. Try a browser with WebGL 2 and hardware acceleration enabled.')
 }
 const openExport = createExporter(view)
-$('#camera').onclick = () => { director = false; configure() }
-$('#director').onclick = () => { director = true; configure() }
-$('#wide').onclick = () => { portrait = false; configure() }
-$('#tall').onclick = () => { portrait = true; configure() }
-$('#home').onclick = () => view.reset()
+$('#camera').onclick = () => { director = false; configure(); commit() }
+$('#director').onclick = () => { director = true; configure(); commit() }
+$('#wide').onclick = () => { portrait = false; configure(); commit() }
+$('#tall').onclick = () => { portrait = true; configure(); commit() }
+$('#home').onclick = () => { view.reset(); commit() }
+$('#undo').onclick = undo
+document.addEventListener('keydown', event => {
+  if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.key.toLowerCase()!=='z') return
+  if (document.querySelector('dialog[open]')) return
+  event.preventDefault()
+  undo()
+})
 // Held keys walk the Explore camera. Physical key positions work on any keyboard layout.
 const held = new Set()
 let stride
+const lightKeys = () => {
+  for (const key of document.querySelectorAll('#legend kbd')) key.classList.toggle('down',held.has(key.dataset.key))
+}
 function walk(now,last) {
   if (!director || !held.size || document.querySelector('dialog[open]')) {
     held.clear()
+    lightKeys()
     stride = undefined
+    commit(true)
     return
   }
   view.walk([...held],2.5*Math.min(now-last,50)/1000)
@@ -220,14 +265,15 @@ document.addEventListener('keydown', event => {
   if (event.target.matches('select,textarea') || document.querySelector('dialog[open]')) return
   event.preventDefault()
   held.add(event.code)
+  lightKeys()
   const now = performance.now()
   if (stride === undefined) walk(now,now-16)
 })
-document.addEventListener('keyup', event => held.delete(event.code))
-addEventListener('blur', () => held.clear())
+document.addEventListener('keyup', event => { held.delete(event.code); lightKeys() })
+addEventListener('blur', () => { held.clear(); lightKeys() })
 // Clicking into the scene hands the keyboard back from a dropdown.
 $('#stage').addEventListener('pointerdown', () => document.activeElement?.blur(), true)
-$('#match').onclick = () => view.match()
+$('#match').onclick = () => { view.match(); commit() }
 $('#place').onclick = () => {
   pause()
   angle = {...view.place(),mm:settings.mm}
@@ -247,6 +293,7 @@ duration.onchange = () => {
   pause()
   frame = retime(frame,settings.frames,parseInt(duration.value,10)*FPS)
   configure()
+  commit()
 }
 play.onclick = togglePlayback
 timeline.onpointerdown = pause

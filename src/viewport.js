@@ -39,7 +39,7 @@ function makeRig(helpers) {
   }
 }
 
-export function viewport(canvas, stage, onError) {
+export function viewport(canvas, stage, onError, onMoved) {
   const renderer = new T.WebGLRenderer({canvas,antialias:true,alpha:false})
   renderer.shadowMap.enabled = true
   renderer.shadowMap.autoUpdate = false
@@ -208,6 +208,13 @@ export function viewport(canvas, stage, onError) {
     orbit.target.add(step)
     orbit.update()
   }
+  function stand({from,to}) {
+    observer.position.fromArray(from)
+    orbit.target.fromArray(to)
+    orbit.update()
+    invalidate()
+  }
+  orbit.addEventListener('end',() => onMoved())
   const place = () => ({from:observer.position.toArray(),to:orbit.target.toArray()})
 
   reset()
@@ -241,7 +248,7 @@ export function viewport(canvas, stage, onError) {
       draw()
     }
   }
-  return {configure,seek,reset,match,place,walk,capture,thumbnails,toggleGrid() {
+  return {configure,seek,reset,match,place,stand,walk,capture,thumbnails,toggleGrid() {
     grid.visible = !grid.visible
     invalidate()
     return grid.visible

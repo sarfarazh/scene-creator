@@ -17,6 +17,7 @@
     <symbol id="contract" viewBox="0 0 24 24"><path d="M9 3v6H3m12-6v6h6m0 6h-6v6M3 15h6v6"/></symbol>
     <symbol id="grid" viewBox="0 0 24 24"><path d="M9 3 4 21M20 3l-5 18M4 8h18M2 16h18"/></symbol>
     <symbol id="reset" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></symbol>
+    <symbol id="undoIcon" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></symbol>
     <symbol id="close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
     <symbol id="playIcon" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4v16l13-8Z"/></symbol>
     <symbol id="pauseIcon" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14M16 5v14"/></symbol>
@@ -29,6 +30,7 @@
       <button id="director" aria-pressed="false"><svg><use href="#cube"/></svg>Explore scene</button>
     </nav>
     <div class="actions">
+      <button id="undo" aria-label="Undo" title="Undo (Ctrl+Z)" disabled><svg><use href="#undoIcon"/></svg><span>Undo</span></button>
       <button id="info" aria-label="Help" title="Help"><svg><use href="#help"/></svg></button>
       <button id="export" class="primary"><svg><use href="#download"/></svg>Export</button>
     </div>
@@ -48,6 +50,18 @@
       <div id="frame"><canvas aria-label="Handoff camera preview"></canvas><div id="finder" hidden><span></span></div></div>
       <canvas id="inset" aria-label="Shot camera preview" hidden></canvas>
       <p id="failure" role="alert" hidden></p>
+      <div id="legend" hidden aria-label="Keyboard controls">
+        <div class="pad">
+          <kbd data-key="KeyQ">Q</kbd><kbd data-key="KeyW">W</kbd><kbd data-key="KeyE">E</kbd>
+          <kbd data-key="KeyA">A</kbd><kbd data-key="KeyS">S</kbd><kbd data-key="KeyD">D</kbd>
+        </div>
+        <ul>
+          <li><b>W S</b> walk in / out</li>
+          <li><b>A D</b> step left / right</li>
+          <li><b>Q E</b> lower / raise</li>
+          <li><b>Drag</b> orbit · <b>Scroll</b> zoom · <b>Right-drag</b> slide</li>
+        </ul>
+      </div>
     </div>
 
     <section class="transport" aria-label="Playback">
@@ -55,7 +69,6 @@
       <div id="placeBar" hidden>
         <button id="match" class="secondary">Start from my shot</button>
         <button id="place" class="primary"><svg><use href="#cam"/></svg>Put camera here</button>
-        <span class="keys">W A S D walk · Q E height</span>
       </div>
       <div class="controls">
         <button id="previous" title="Previous frame" aria-label="Previous frame"><svg><use href="#step"/></svg></button>
@@ -95,10 +108,10 @@
   </dialog>
   <dialog id="guide" aria-labelledby="guideTitle">
     <button class="close" aria-label="Close"><svg><use href="#close"/></svg></button>
-    <small>Scene Creator · Stage 3 · v1.3.0</small>
+    <small>Scene Creator · Stage 3 · v1.4.0</small>
     <h2 id="guideTitle">Frame your shot</h2>
     <p><b>Shot preview</b> shows what your audience sees. Tap the shot name below to choose a view. Try <b>Look past someone</b> and choose whose shoulder to look over. The other person is your subject.</p>
-    <p><b>Explore scene</b> is your viewfinder. Drag to orbit, pinch to walk closer and use two fingers to slide. The frame shows what the current lens would capture. Your shot changes only when you tap <b>Put camera here</b>. <b>Start from my shot</b> takes you to the camera so you can adjust it. On a keyboard, <b>W A S D</b> walks and <b>Q E</b> lowers or raises you.</p>
+    <p><b>Explore scene</b> is your viewfinder. Drag to orbit, pinch to walk closer and use two fingers to slide. The frame shows what the current lens would capture. Your shot changes only when you tap <b>Put camera here</b>. <b>Start from my shot</b> takes you to the camera so you can adjust it. On a keyboard, <b>W A S D</b> walks and <b>Q E</b> lowers or raises you. <b>Undo</b> (Ctrl+Z) steps back through shot changes and camera moves.</p>
     <p><b>Movement</b> controls the camera. Both people stay still. Drag the timeline or step through frames to choose a still.</p>
     <p><b>Lens</b> uses a 36 mm sensor long edge. Try 35 and 85 mm on Isolate someone. The camera backs up to keep the person the same size while the background appears larger.</p>
     <p><b>Export</b> always uses Shot preview. Keep this page open while rendering. All processing stays on your device.</p>
