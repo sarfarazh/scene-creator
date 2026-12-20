@@ -1,4 +1,4 @@
-import { MathUtils } from 'three'
+import { MathUtils, Vector3 } from 'three'
 
 export const FPS = 24
 
@@ -99,10 +99,14 @@ export function composeShot(camera,s,index=0) {
     case 'shoulder': {
       // Offset toward the open lane to clear the near shoulder on either reverse.
       const near = side===1 ? targets.teal : targets.orange
-      const d = (p ? 1.55 : 1.05)*mm/50*(1-0.31*t)
+      const d = (p ? 1.55 : 1.05)*mm/50
       const offset = 0.34 + d*(p ? 0.21 : 0.34)*50/mm
       pos.set(near.x+side*d+0.26*offset,1.53,near.z-side*d*0.268+offset)
       aim = [x,1.27,z+(p ? 0.05 : 0.14)]
+      // Push toward the shoulder's inner edge without turning: it stays put on screen.
+      const move = new Vector3(near.x,1.38,near.z+0.2).sub(pos).multiplyScalar(0.3*t)
+      pos.add(move)
+      aim = [aim[0]+move.x,aim[1]+move.y,aim[2]+move.z]
       break
     }
     case 'low': {

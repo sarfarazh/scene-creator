@@ -218,6 +218,7 @@ document.addEventListener('keydown', event => {
 $('#info').onclick = () => { pause(); $('#guide').showModal() }
 $('#export').onclick = () => {
   pause()
-  openExport(settings,frame,library[kind][0]+' · '+names[settings.subject]+' · '+settings.mm+' mm')
+  const who = (kind==='shoulder' ? 'Past '+names[subject.value]+' · ' : '')+names[settings.subject]
+  openExport(settings,frame,library[kind][0]+' · '+who+' · '+settings.mm+' mm')
 }
 for (const button of document.querySelectorAll('.close')) button.onclick = () => button.closest('dialog').close()
