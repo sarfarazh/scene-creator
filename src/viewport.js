@@ -20,6 +20,19 @@ export function composeShot(camera, {width, height, fov, distance}, progress = 0
   camera.updateMatrixWorld()
 }
 
+// Both camera positions and the cast must fit inside the shorter viewport axis.
+export function resetObserver(camera, target) {
+  camera.position.set(-9,6,10)
+  target.set(0,1,2.7)
+  camera.lookAt(target)
+}
+
+export function fitObserver(camera, aspect) {
+  camera.aspect = aspect
+  camera.fov = T.MathUtils.radToDeg(2*Math.atan(Math.tan(Math.PI*48/360)/Math.min(1,aspect)))
+  camera.updateProjectionMatrix()
+}
+
 // Camera body and the field of view up to the actors, visible in Director only.
 function makeRig(helpers) {
   const rig = group(helpers)
@@ -70,8 +83,7 @@ export function viewport(canvas, stage, onError) {
   let pending
 
   function reset() {
-    observer.position.set(-6.4,5.15,8.7)
-    orbit.target.set(0,0.86,1.1)
+    resetObserver(observer,orbit.target)
     orbit.update()
   }
 
@@ -88,9 +100,7 @@ export function viewport(canvas, stage, onError) {
     const scale = Math.min(devicePixelRatio,2,1920/Math.max(width,height))
     const px = Math.round(width*scale), py = Math.round(height*scale)
     if (canvas.width !== px || canvas.height !== py) renderer.setSize(px,py,false)
-    observer.aspect = w/h
-    observer.fov = T.MathUtils.radToDeg(2*Math.atan(Math.tan(Math.PI*48/360)/Math.min(1,observer.aspect)))
-    observer.updateProjectionMatrix()
+    fitObserver(observer,w/h)
     helpers.visible = director
     renderer.render(scene,director ? observer : shot)
   }
