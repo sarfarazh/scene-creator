@@ -91,8 +91,11 @@ export function createExporter(view) {
       progress.value = n
       status.textContent = 'Encoding frame '+n+' of '+frames
     }
+    let loading = false
     try {
+      loading = movie
       const encode = movie ? (await import('./video.js')).encodeClip : null
+      loading = false
       signal.throwIfAborted()
       const files = await view.capture(async (canvas,draw) => {
         if (movie) {
@@ -119,7 +122,8 @@ export function createExporter(view) {
         status.textContent = 'Export cancelled. Your shot is unchanged.'
       } else {
         console.error(error)
-        status.textContent = movie ? 'Could not create MP4. Try a browser with H.264 encoding support or save PNG frames instead.' :
+        status.textContent = loading ? 'The video tool did not load. PNG export still works. To retry MP4, reload the page. This resets your shot.' :
+          movie ? 'Could not create MP4. Try a browser with H.264 encoding support or save PNG frames instead.' :
           'Could not create the image. Please try again.'
       }
     } finally {
