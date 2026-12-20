@@ -1,3 +1,4 @@
+import { routeZ } from './walk.js'
 import { MathUtils, Vector3 } from 'three'
 
 export const FPS = 24
@@ -52,6 +53,13 @@ export function originalShot(camera, settings, frame = 0) {
   return camera.position.distanceTo({x:aimX, y:aimY, z:aimZ})
 }
 
+export const walkLibrary = {
+  follow: ['Walk behind','Follow shot',[35,28,40],'Follow the walker from behind.'],
+  profile: ['Move alongside','Profile tracking',[40,28,35],'Keep pace beside the walker.'],
+  crane: ['Rise up','Crane up',[28,35],'Rise above the walker to reveal the street.'],
+  ground: ['Look up','Worm’s eye',[24,28],'Follow from ground level.'],
+}
+export const tracks = kind => kind==='follow' || kind==='profile'
 export const library = {
   push: ['Move closer','Push-in',[35,50],'Move from both people to one subject.'],
   shoulder: ['Look past someone','Over the shoulder',[50,35],'Look over one shoulder at the other person.'],
@@ -116,6 +124,19 @@ export function composeShot(camera,s,index=0) {
   const pos = camera.position
   let aim = [x,1.32,z]
   switch (kind) {
+    case 'follow':
+    case 'profile':
+    case 'ground':
+    case 'crane': {
+      const at = routeZ(index/FPS)
+      const sideView = kind==='profile'
+      const rise = kind==='crane' ? t : s.rise ? MathUtils.smoothstep(index,s.frames/2,s.frames-1) : 0
+      const distance = (p ? 3 : 4.8)*mm/35
+      const height = kind==='ground' ? 0.11 : 1.32+4.6*rise
+      pos.set(sideView ? -distance : 0,height,at+(sideView ? 0 : distance))
+      aim = [0,0.94,at-(sideView ? 0.32 : 0.12)]
+      break
+    }
     case 'custom': {
       const {from,to} = s.view
       pos.fromArray(from)

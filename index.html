@@ -37,7 +37,7 @@
   </header>
   <main>
     <div class="meta">
-      <select id="scene" aria-label="Scene"><option>Handoff</option><option>Street encounter</option></select>
+      <select id="scene" aria-label="Scene"><option>Handoff</option><option>Street encounter</option><option>Walk down a street</option></select>
       <select id="lens" aria-label="Lens · 36 mm long edge"></select>
       <span class="size"></span>
       <div id="tools" hidden>
@@ -85,7 +85,7 @@
         <button id="picker" aria-haspopup="dialog"><span id="shotName"></span><span id="shotTerm"></span></button>
       </div>
       <label><span id="role">Subject</span><select id="subject"></select></label>
-      <label>Movement<select id="move"><option>Stay still</option><option>Move closer</option></select></label>
+      <label><span id="moveLabel">Movement</span><select id="move"><option>Stay still</option><option>Move closer</option></select></label>
       <label>Duration
         <select id="duration" aria-label="Duration">
           <option>1 s</option><option>2 s</option><option>3 s</option><option>4 s</option>
@@ -103,16 +103,16 @@
     <button class="close" aria-label="Close"><svg><use href="#close"/></svg></button>
     <small id="location"></small>
     <h2 id="libTitle">Choose a shot</h2>
-    <p>Each shot starts with its Auto lens. Change the lens above the preview to compare perspectives.</p>
+    <p>Each shot starts with its Auto lens. For tracking and rising shots, select Walk down a street in the scene menu.</p>
     <div id="cards"></div>
   </dialog>
   <dialog id="guide" aria-labelledby="guideTitle">
     <button class="close" aria-label="Close"><svg><use href="#close"/></svg></button>
-    <small>Scene Creator · Stage 3 · v1.4.0</small>
+    <small>Scene Creator · Stage 4 · v1.5.0</small>
     <h2 id="guideTitle">Frame your shot</h2>
     <p><b>Shot preview</b> shows what your audience sees. Tap the shot name below to choose a view. Try <b>Look past someone</b> and choose whose shoulder to look over. The other person is your subject.</p>
     <p><b>Explore scene</b> is your viewfinder. Drag to orbit, pinch to walk closer and use two fingers to slide. The frame shows what the current lens would capture. Your shot changes only when you tap <b>Put camera here</b>. <b>Start from my shot</b> takes you to the camera so you can adjust it. On a keyboard, <b>W A S D</b> walks and <b>Q E</b> lowers or raises you. <b>Undo</b> (Ctrl+Z) steps back through shot changes and camera moves.</p>
-    <p><b>Movement</b> controls the camera. Both people stay still. Drag the timeline or step through frames to choose a still.</p>
+    <p><b>Movement</b> controls the camera. For a moving subject choose <b>Walk down a street</b>. Try Walk behind or Move alongside, then select <b>Rise up</b> under Add to shot. The camera starts rising halfway through. Drag the timeline or step through frames to choose a still.</p>
     <p><b>Lens</b> uses a 36 mm sensor long edge. Try 35 and 85 mm on Isolate someone. The camera backs up to keep the person the same size while the background appears larger.</p>
     <p><b>Export</b> always uses Shot preview. Keep this page open while rendering. All processing stays on your device.</p>
   </dialog>

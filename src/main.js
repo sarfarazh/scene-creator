@@ -1,5 +1,5 @@
 import { viewport } from './viewport.js'
-import { library, available, canMove, customLenses, walkKeys, FPS, frameAtTime, frameSettings, retime } from './shot.js'
+import { walkLibrary, tracks, library, available, canMove, customLenses, walkKeys, FPS, frameAtTime, frameSettings, retime } from './shot.js'
 import { createExporter } from './export.js'
 import { createHistory } from './history.js'
 
@@ -13,18 +13,20 @@ let frame = 0
 let kind = 'push', person = 'orange'
 let angle   // the camera position the director last chose in Explore scene
 const scene = $('#scene'), lens = $('#lens'), move = $('#move')
-const names = {orange:'Orange jacket',teal:'Teal jacket',case:'Briefcase',wide:'Both people',view:'Set by you'}
+const names = {walker:'Orange jacket',orange:'Orange jacket',teal:'Teal jacket',case:'Briefcase',wide:'Both people',view:'Set by you'}
 const other = id => id==='orange' ? 'teal' : 'orange'
-const street = () => scene.selectedIndex===1
+const street = () => scene.selectedIndex!==0
+const walking = () => scene.selectedIndex===2
 
 function entry(id) {
-  if (id!=='custom') return library[id]
+  if (id!=='custom') return library[id] || walkLibrary[id]
   const lenses = [angle.mm,...customLenses.filter(mm=>mm!==angle.mm)]
   return ['Your angle','Camera you placed',lenses,'The position you chose in Explore scene.']
 }
 
 function roles(id) {
   if (id==='custom') return ['view']
+  if (walking()) return ['walker']
   if (id==='detail') return ['case']
   if (id==='wide' || id==='above') return ['wide']
   return id==='push' && !street() ? ['orange','teal','case'] : ['orange','teal']
@@ -42,13 +44,21 @@ function setup(id) {
   subject.disabled = ids.length===1
   lens.replaceChildren(new Option('Auto · '+lenses[0]+' mm',lenses[0]),
     ...lenses.map(mm=>new Option(mm+' mm',mm)))
+  $('#moveLabel').textContent = tracks(id) ? 'Add to shot' : 'Movement'
+  const choices = tracks(id) ? ['None','Rise up · Crane up',id==='follow' ? 'Move alongside' : 'Walk behind']
+    : walkLibrary[id] ? [id==='crane' ? 'Rise up' : 'Walk behind'] : ['Stay still','Move closer']
+  move.replaceChildren(...choices.map(label=>new Option(label)))
   move.selectedIndex = Number(id==='push')
-  move.disabled = !canMove(id) || id==='push'
+  move.disabled = movementLocked(id)
+}
+
+function movementLocked(id) {
+  return walkLibrary[id] ? !tracks(id) : !canMove(id) || id==='push'
 }
 
 function config(id,role,portrait,mm,moving) {
   const target = id==='shoulder' ? other(role) : role
-  return {...frameSettings(portrait,target,parseInt(duration.value,10)),kind:id,street:street(),mm,moving,view:angle}
+  return {...frameSettings(portrait,target,parseInt(duration.value,10)),kind:id,street:street(),mm,walking:walking(),moving:Boolean(walkLibrary[id]) || moving,rise:tracks(id) && moving,view:angle}
 }
 
 function describeShot() {
@@ -58,12 +68,18 @@ function describeShot() {
     : 'Play runs the timer while the picture stays still.'
   if (kind==='shoulder') hint = 'Over the '+subject.value+' jacket toward the person in '+key+'. '+(moving ? 'Play moves closer.' : 'Play holds this view.')
   if (kind==='custom') hint = moving ? 'Play moves the camera forward from where you put it.' : 'Your camera angle. Play holds this view.'
+  if (walkLibrary[kind]) {
+    hint = {follow:'Follow the walker from behind.',profile:'Move beside the walker.',ground:'Follow from ground level.',crane:'Rise above the walker to reveal the street.'}[kind]
+    if (settings.rise) hint += ' Rise up starts at '+settings.seconds/2+' s and continues to the end.'
+    else if (tracks(kind)) hint += ' Add a rise for the second half.'
+  }
+  if (walking() && kind==='custom') hint += ' The person keeps walking.'
   if ($('#playHint').textContent!==hint) $('#playHint').textContent = hint
 }
 
-function restart() {
+function restart(reset=!walking()) {
   pause()
-  frame = 0
+  if (reset) frame = 0
   configure()
   commit()
 }
@@ -98,11 +114,14 @@ function undo() {
 
 function showLibrary() {
   pause()
+  $('#library p').textContent = walking()
+    ? 'Choose Walk behind or Move alongside, then use Add to shot to rise halfway through.'
+    : 'Each shot starts with its Auto lens. For tracking and rising shots, select Walk down a street in the scene menu.'
   $('#location').textContent = scene.value+' · 36 mm sensor long edge'
   const cards = $('#cards')
   cards.replaceChildren()
   const previews = []
-  for (const id of [...(angle ? ['custom'] : []),...Object.keys(library)]) {
+  for (const id of [...(angle ? ['custom'] : []),...Object.keys(walking() ? walkLibrary : library)]) {
     const [title,term,lenses,cue] = entry(id)
     const card = document.createElement('button')
     card.disabled = !available(id,street())
@@ -114,7 +133,11 @@ function showLibrary() {
     else card.firstChild.remove()
     card.onclick = () => {
       $('#library').close()
-      if (kind!==id) setup(id)
+      if (kind!==id) {
+        const keepRise = settings.rise && tracks(id)
+        setup(id)
+        if (keepRise) move.selectedIndex = 1
+      }
       director = false
       restart()
     }
@@ -129,6 +152,14 @@ setup(kind)
 $('#picker').onclick = showLibrary
 scene.onchange = () => {
   pause()
+  if (walking()!==settings.walking) {
+    setup(walking() ? 'follow' : 'push')
+    if (walking()) duration.value = '6 s'
+    director = false
+    view.reset()
+    restart(true)
+    return
+  }
   if (!available(kind,street()) || (street() && subject.value==='case')) {
     scene.selectedIndex = 0
     $('#playHint').textContent = 'Street encounter has no car or briefcase. Choose a different shot or person first.'
@@ -145,7 +176,16 @@ subject.onchange = () => {
   if (subject.value!=='case') person = subject.value
   restart()
 }
-move.onchange = restart
+move.onchange = () => {
+  if (tracks(kind) && move.selectedIndex===2) {
+    pause()
+    move.selectedIndex = Number(settings.rise)
+    $('#playHint').textContent = 'One camera cannot follow from behind and beside the walker at once. Use Shot to switch views.'
+    $('#playHint').hidden = false
+    return
+  }
+  restart()
+}
 lens.onchange = () => {
   if (kind==='custom') angle = {...angle,mm:Number(lens.value)}
   restart()
@@ -214,7 +254,7 @@ function configure() {
   $('.size').textContent = settings.width+' × '+settings.height
   $('.size').hidden = director
   subject.disabled = subject.options.length===1
-  move.disabled = !canMove(kind) || kind==='push'
+  move.disabled = movementLocked(kind)
   $('#tools').hidden = !director
   $('#placeBar').hidden = !director
   $('#playHint').hidden = director
@@ -291,7 +331,7 @@ $('#zoom').onclick = () => {
 
 duration.onchange = () => {
   pause()
-  frame = retime(frame,settings.frames,parseInt(duration.value,10)*FPS)
+  if (!walking()) frame = retime(frame,settings.frames,parseInt(duration.value,10)*FPS)
   configure()
   commit()
 }
@@ -313,6 +353,6 @@ $('#info').onclick = () => { pause(); $('#guide').showModal() }
 $('#export').onclick = () => {
   pause()
   const who = (kind==='shoulder' ? 'Past '+names[subject.value]+' · ' : '')+names[settings.subject]
-  openExport(settings,frame,[entry(kind)[0],kind==='custom' ? '' : who,settings.mm+' mm'].filter(Boolean).join(' · '))
+  openExport(settings,frame,[entry(kind)[0],settings.rise ? 'Rise up' : '',kind==='custom' ? '' : who,settings.mm+' mm'].filter(Boolean).join(' · '))
 }
 for (const button of document.querySelectorAll('.close')) button.onclick = () => button.closest('dialog').close()

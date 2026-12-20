@@ -1,3 +1,4 @@
+import { animateWalker } from './walk.js'
 import * as T from 'three'
 import { group, box, lit, bake } from './shapes.js'
 import { actor } from './actors.js'
@@ -67,7 +68,7 @@ function garage(scene) {
   ceiling.children.forEach(object => object.layers.set(1))
 }
 
-function softShadows(scene,street) {
+function softShadows(scene,street,walking) {
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = 128
   const ctx = canvas.getContext('2d')
@@ -88,6 +89,7 @@ function softShadows(scene,street) {
     return mesh
   }
   if (!street) patch(-0.56,-2.4,3.36,6.65).rotateZ(0.25)
+  if (walking) return patch(0,0,1.15,1.45)
   patch(-1.29,0.53,1.1,0.84)
   patch(1.32,-0.17,1.08,0.81)
 }
@@ -120,21 +122,37 @@ function streetSet(scene) {
   bake(block,false)
 }
 
-export function createScene(street=false) {
+export function createScene(street=false,walking=false) {
   const scene = new T.Scene()
   scene.background = new T.Color(0x202936)
   scene.fog = new T.FogExp2(0x263748, 0.047)
   if (street) streetSet(scene)
   else { garage(scene); sedan(scene); briefcase(scene) }
-  actor(scene, -1.29, 0.53, 1.59)
-  actor(scene, 1.32, -0.17, -1.17, true)
-  softShadows(scene,street)
+  const shadow = softShadows(scene,street,walking)
+  if (walking) {
+    const walker = actor(scene,0,5,Math.PI,false,true)
+    const parked = group(scene,3.25,0,0)
+    sedan(parked)
+    for (let z=-28;z<12;z+=4) {
+      box(scene,0x203547,0.16,1.05,0.16,4.4,0.62,z)
+      box(scene,0xffc16c,0.17,0.13,0.17,4.4,1,z)
+    }
+    scene.pose = seconds => {
+      animateWalker(walker,seconds)
+      shadow.position.z = walker.body.position.z
+    }
+    scene.pose(0)
+  } else {
+    actor(scene, -1.29, 0.53, 1.59)
+    actor(scene, 1.32, -0.17, -1.17, true)
+  }
 
   const key = new T.DirectionalLight(0xffeddd, 2.1)
   key.position.set(-2.8, 5, 3.5)
   key.castShadow = true
   key.shadow.mapSize.set(1024,1024)
   Object.assign(key.shadow.camera,{left:-4,right:4,top:4,bottom:-4})
+  if (walking) Object.assign(key.shadow.camera,{left:-10,right:10,top:10,bottom:-10})
   key.shadow.normalBias = 0.012
   key.shadow.bias = -0.0003
   key.shadow.radius = 3

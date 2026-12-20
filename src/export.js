@@ -34,7 +34,7 @@ export function createExporter(view) {
 
   function addFile(blob,label,suffix) {
     const kind = blob.type === 'video/mp4' ? 'mp4' : 'png'
-    const name = [settings.street ? 'street' : 'handoff',settings.kind,settings.subject,settings.portrait?'9x16':'16x9',suffix].join('-')+'.'+kind
+    const name = [settings.walking ? 'walk' : settings.street ? 'street' : 'handoff',settings.kind+(settings.rise ? '-rise' : ''),settings.subject,settings.portrait?'9x16':'16x9',suffix].join('-')+'.'+kind
     const file = new File([blob], name, {type:blob.type})
     const url = URL.createObjectURL(file)
     urls.push(url)

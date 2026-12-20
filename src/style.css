@@ -229,3 +229,9 @@ body,main { grid-template-columns:minmax(0,1fr) }
   body:has(#nl-badge-frame) footer { flex-wrap:wrap; gap:4px }
   footer .switch { margin-top:0 }
 }
+
+#move { max-width:165px }
+@media(max-width:830px) {
+  #move { max-width:100% }
+  .meta #scene { max-width:47% }
+}

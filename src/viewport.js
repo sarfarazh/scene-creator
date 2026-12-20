@@ -3,7 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { createScene } from './scene.js'
 import { group, box, tube, lit } from './shapes.js'
 
-import { composeShot, finder, lensFov, showSet, angleName, walkStep } from './shot.js'
+import { FPS, composeShot, finder, lensFov, showSet, angleName, walkStep } from './shot.js'
 
 // Both camera positions and the cast must fit inside the shorter viewport axis.
 export function resetObserver(camera, target) {
@@ -106,6 +106,10 @@ export function viewport(canvas, stage, onError, onMoved) {
       lines.style.height = view.height*100+'%'
       lines.firstElementChild.textContent = angleName(observer.position,orbit.target)+' · '+settings.mm+' mm'
     }
+    if (scene.pose) {
+      scene.pose(frameIndex/FPS)
+      renderer.shadowMap.needsUpdate = true
+    }
     if (insetDirty) {
       const distance = composeShot(shot,settings,frameIndex)
       if (director) {
@@ -145,7 +149,7 @@ export function viewport(canvas, stage, onError, onMoved) {
   function configure(showDirector,next,index) {
     director = showDirector
     orbit.enabled = director
-    const nextScene = scenes[Number(next.street)] ??= createScene(true)
+    const nextScene = scenes[next.walking ? 2 : Number(next.street)] ??= createScene(true,next.walking)
     if (nextScene !== scene) {
       scene = nextScene
       scene.add(helpers)
@@ -157,10 +161,11 @@ export function viewport(canvas, stage, onError, onMoved) {
     lines.hidden = !director
     path.visible = settings.moving
     if (director && path.visible) {
-      composeShot(shot,settings,0)
-      const start = shot.position.clone()
-      composeShot(shot,settings,settings.frames-1)
-      path.geometry.setFromPoints([start,shot.position])
+      const points = Array.from({length:49},(_,i)=>{
+        composeShot(shot,settings,(settings.frames-1)*i/48)
+        return shot.position.clone()
+      })
+      path.geometry.setFromPoints(points)
       path.geometry.computeBoundingSphere()
       path.computeLineDistances()
     }
@@ -182,6 +187,10 @@ export function viewport(canvas, stage, onError, onMoved) {
       renderer.setSize(width,height,false)
       return await encode(target, index => {
         if (renderer.getContext().isContextLost()) throw new Error('Graphics context lost')
+        if (scene.pose) {
+          scene.pose(index/FPS)
+          renderer.shadowMap.needsUpdate = true
+        }
         composeShot(camera, snapshot, index)
         renderer.render(scene,camera)
         ctx.drawImage(canvas,0,0)
@@ -239,7 +248,12 @@ export function viewport(canvas, stage, onError, onMoved) {
     renderer.setSize(320,180,false)
     try {
       for (const [target,config] of cards) {
-        composeShot(camera,config,config.kind==='push' ? config.frames-1 : 0)
+        const index = ['push','crane'].includes(config.kind) ? config.frames-1 : 0
+        if (scene.pose) {
+          scene.pose(index/FPS)
+          renderer.shadowMap.needsUpdate = true
+        }
+        composeShot(camera,config,index)
         renderer.render(scene,camera)
         target.getContext('2d').drawImage(canvas,0,0)
       }
